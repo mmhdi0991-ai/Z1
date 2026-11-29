@@ -1531,7 +1531,8 @@ async function send(){
     saveC();
   }catch(e){
     console.error("ZyrxAI send handler failed:",e);
-    const msg={role:"assistant",text:"⚠️ The message could not be completed. Please try again."};
+    const detail=(e&&e.message)?String(e.message):String(e||"Unknown error");
+    const msg={role:"assistant",text:"⚠️ خطای پردازش پیام: "+detail};
     if(pendMsg){
       const pi=chat.msgs.indexOf(pendMsg);
       if(pi>=0) chat.msgs[pi]=msg; else chat.msgs.push(msg);
