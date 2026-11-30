@@ -567,6 +567,29 @@ body{font-family:var(--fu),Vazirmatn,system-ui,sans-serif!important;letter-spaci
 #vm .vb.off{background:var(--tx);color:var(--bg)}
 #vm .vb.end{background:#ef4444;color:#fff}
 @media (prefers-reduced-motion:reduce){#vm .vw{animation:none!important}}
+
+/* ZYRXAI Voice Studio — enhanced live-session UI */
+#vm .vtop{justify-content:space-between;gap:12px;min-height:54px}
+#vm .vbrand{display:flex;align-items:center;gap:9px;font-size:.78rem;font-weight:750;letter-spacing:.13em;color:var(--tx)}
+#vm .vlive{width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 5px rgba(34,197,94,.12)}
+#vm .vclock{font-variant-numeric:tabular-nums;font-size:.86rem;color:var(--soft);padding:7px 11px;border:1px solid var(--line);border-radius:999px;background:color-mix(in srgb,var(--card) 72%,transparent)}
+#vmst{position:absolute;top:calc(68px + env(safe-area-inset-top,0px));left:12px;right:12px;font-size:.9rem}
+#vm .vcap{max-width:560px;min-height:100px;max-height:34dvh;padding:16px 18px;margin:0 0 18px;border:1px solid var(--line);border-radius:22px;background:color-mix(in srgb,var(--card) 78%,transparent);backdrop-filter:blur(16px);text-align:start;box-shadow:0 16px 44px rgba(0,0,0,.12)}
+#vm .vline{display:flex;align-items:center;gap:8px;margin:0 0 5px;color:var(--soft);font-size:.7rem;font-weight:800;letter-spacing:.12em}
+#vm .vline.ai{margin-top:13px}
+#vm .vline:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ac)}
+#vm #vmu{font-size:.9rem;line-height:1.65;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+#vm #vma{font-size:1rem;line-height:1.75;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+#vm .vcaptools{display:flex;justify-content:flex-end;margin-top:12px}
+#vm .vcopy{border:1px solid var(--line);border-radius:999px;padding:7px 11px;background:transparent;color:var(--soft);font:inherit;font-size:.78rem}
+#vm .vbar{gap:34px}
+#vm .vb{width:68px;height:68px;border:1px solid var(--line)}
+#vm .vb.end{box-shadow:0 8px 26px rgba(239,68,68,.22)}
+#vm[data-s=connecting] .vlive{background:#f59e0b;box-shadow:0 0 0 5px rgba(245,158,11,.12)}
+#vm[data-s=thinking] .vlive{background:#a78bfa;box-shadow:0 0 0 5px rgba(167,139,250,.12)}
+#vm[data-s=muted] .vlive{background:#94a3b8;box-shadow:0 0 0 5px rgba(148,163,184,.12)}
+@media(max-height:700px){#vm #orb{width:min(42vw,170px)}#vm .vcap{max-height:25dvh;min-height:80px;padding:12px 14px}#vm .vb{width:58px;height:58px}}
+@media(prefers-reduced-motion:reduce){#vm .vlive{box-shadow:none}}
 </style>
 <style id="camcss">
 #cam{position:fixed;inset:0;z-index:95;background:#000;color:#fff;overflow:hidden;touch-action:manipulation}
@@ -762,9 +785,9 @@ body.hc #chat footer{padding-bottom:8px}
   </footer>
 </div>
 <div id="vm" data-s="listening" hidden role="dialog" aria-modal="true" aria-label="Voice mode">
-  <div class="vtop"><span id="vmst" aria-live="polite"></span></div>
+  <div class="vtop"><div class="vbrand"><i class="vlive"></i><span>ZYRXAI VOICE</span></div><span class="vclock" id="vclock">00:00</span></div><span id="vmst" aria-live="polite"></span>
   <div class="vmid"><div class="vw"><button id="orb" aria-label="Voice orb"></button></div></div>
-  <div class="vcap"><p id="vmu" dir="auto"></p><p id="vma" dir="auto"></p></div>
+  <div class="vcap"><div class="vline" id="vulabel">YOU</div><p id="vmu" dir="auto"></p><div class="vline ai" id="vailabel">ZYRXAI</div><p id="vma" dir="auto"></p><div class="vcaptools"><button class="vcopy" id="vcopy" type="button">Copy transcript</button></div></div>
   <div class="vbar"><button class="vb" id="vmm" aria-label="Mute microphone"></button><button class="vb end" id="vmx" aria-label="End voice mode"></button></div>
 </div>
 <div id="cam" hidden data-m="live" role="dialog" aria-modal="true" aria-label="Camera">
@@ -2416,6 +2439,34 @@ vmic.onclick=toggleMic;
 @keyframes spinlogo{to{transform:rotate(360deg)}}
 #typing .tdots{display:none!important}
 </style>
+
+<script>
+/* Voice session quality-of-life controls */
+(function(){
+ const vm=document.getElementById("vm"), clock=document.getElementById("vclock"), copy=document.getElementById("vcopy");
+ const u=document.getElementById("vmu"), a=document.getElementById("vma"), ul=document.getElementById("vulabel"), al=document.getElementById("vailabel");
+ if(!vm||!clock||!copy) return;
+ let started=0, tick=null;
+ const fa=()=>/^fa/i.test((document.documentElement.lang||"")||((window.u&&u.language_code)||""));
+ const labels=()=>{const f=fa();ul.textContent=f?"شما":"YOU";al.textContent="ZYRXAI";copy.textContent=f?"کپی گفتگو":"Copy transcript";};
+ function clockStart(){
+  clearInterval(tick);started=Date.now();clock.textContent="00:00";
+  tick=setInterval(()=>{if(vm.hidden){clearInterval(tick);tick=null;return;}const s=Math.floor((Date.now()-started)/1000);clock.textContent=String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");},1000);
+ }
+ const observer=new MutationObserver(()=>{if(!vm.hidden){labels();if(!tick)clockStart();}else{clearInterval(tick);tick=null;clock.textContent="00:00";}});
+ observer.observe(vm,{attributes:true,attributeFilter:["hidden"]});
+ copy.addEventListener("click",async()=>{
+  const text=[(ul.textContent||"YOU")+": "+(u.textContent||""),(al.textContent||"ZYRXAI")+": "+(a.textContent||"")].filter(x=>!/:\s*$/.test(x)).join("\n\n");
+  if(!text.trim()) return;
+  try{
+   if(navigator.clipboard&&navigator.clipboard.writeText) await navigator.clipboard.writeText(text);
+   else {const t=document.createElement("textarea");t.value=text;t.style.position="fixed";t.style.opacity="0";document.body.appendChild(t);t.select();document.execCommand("copy");t.remove();}
+   if(typeof toast==="function") toast(fa()?"گفتگو کپی شد":"Transcript copied");
+  }catch(e){if(typeof toast==="function")toast(fa()?"کپی انجام نشد":"Couldn't copy transcript");}
+ });
+ labels();
+})();
+</script>
 </body>
 
 </html>
