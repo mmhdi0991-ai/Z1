@@ -2447,7 +2447,7 @@ vmic.onclick=toggleMic;
  const u=document.getElementById("vmu"), a=document.getElementById("vma"), ul=document.getElementById("vulabel"), al=document.getElementById("vailabel");
  if(!vm||!clock||!copy) return;
  let started=0, tick=null;
- const fa=()=>/^fa/i.test((document.documentElement.lang||"")||((window.u&&u.language_code)||""));
+ const fa=()=>{const l=(typeof S!=="undefined"&&S.lang&&S.lang!=="auto")?S.lang:((typeof u!=="undefined"&&u&&u.language_code)||document.documentElement.lang||"");return /^fa/i.test(l);};
  const labels=()=>{const f=fa();ul.textContent=f?"شما":"YOU";al.textContent="ZYRXAI";copy.textContent=f?"کپی گفتگو":"Copy transcript";};
  function clockStart(){
   clearInterval(tick);started=Date.now();clock.textContent="00:00";
