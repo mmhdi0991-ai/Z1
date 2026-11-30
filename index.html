@@ -636,7 +636,7 @@ body.hc #chat footer{padding-bottom:8px}
 .x-moods{display:flex;justify-content:space-between;gap:6px}
 .x-moods button{width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.05);border:1px solid rgba(233,216,166,.16);font-size:22px;cursor:pointer;transition:transform .25s,background .25s,border-color .25s}
 .x-moods button.on{background:rgba(233,216,166,.24);border-color:#E9D8A6;transform:scale(1.08)}
-.x-tools{display:grid;grid-template-columns:1fr 1fr;gap:9px}.x-tool-group{margin-top:4px}.x-tool-group .x-sec{margin:22px 4px 10px;align-items:center}.x-tool-group .x-sec>div{display:flex;flex-direction:column;gap:4px}.x-tool-group .x-sec small{font-size:11px;color:rgba(244,236,220,.48)}
+.x-dash-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:4px 2px 2px}.x-dash-mark{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;background:rgba(233,216,166,.1);border:1px solid rgba(233,216,166,.18);color:#E9D8A6;flex:none}.x-dash-mark .i{width:22px;height:22px}.x-dash-stats{display:flex;align-items:center;justify-content:space-around;margin:20px 0 8px;padding:14px 8px;border:1px solid rgba(233,216,166,.13);border-radius:18px;background:linear-gradient(120deg,rgba(233,216,166,.09),rgba(255,255,255,.025));}.x-dash-stats>div{display:flex;flex-direction:column;align-items:center;gap:3px;flex:1}.x-dash-stats strong{font-size:20px;font-weight:650;color:var(--tx);font-variant-numeric:tabular-nums}.x-dash-stats span{font-size:9px;letter-spacing:.13em;color:var(--soft)}.x-dash-stats i{width:1px;height:28px;background:rgba(233,216,166,.16)}.x-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.x-tool-group{margin-top:4px}.x-dash-section{display:flex;justify-content:space-between;align-items:center;margin:24px 3px 11px}.x-dash-section h2{font-size:14px;font-weight:650;color:var(--tx);margin:0}.x-dash-section p{font-size:11px;color:var(--soft);margin:4px 0 0}.x-dash-section>span{font-size:10px;color:#E9D8A6;background:rgba(233,216,166,.09);padding:4px 8px;border-radius:8px}.x-tool{min-height:112px;padding:13px;border-radius:17px;background:rgba(255,255,255,.045);border:1px solid rgba(233,216,166,.12);transition:background .18s,border-color .18s}.x-tool:active{background:rgba(233,216,166,.09)}.x-tool-main{gap:7px}.x-tool-main b,.x-tool-voice b{font-size:13px;font-weight:620;margin-top:1px;padding-right:24px}.x-tool-main small,.x-tool-voice small{font-size:10.5px;line-height:1.4;opacity:.62}.x-tool .sw{top:11px;right:10px;transform:scale(.88)}.x-tool-voice{position:relative;display:flex;align-items:flex-start;text-align:left;gap:7px;color:inherit;font:inherit;cursor:pointer}.x-tool-voice .x-ic{color:#E9D8A6}.x-tool-arrow{position:absolute;right:12px;top:12px;color:rgba(233,216,166,.7);font-size:15px}
 .x-tool{position:relative;display:flex;flex-direction:column;gap:7px;padding:12px;border-radius:16px;background:rgba(255,255,255,.045);border:1px solid rgba(233,216,166,.11);min-height:104px;text-align:start;color:inherit}
 .x-tool.off{opacity:.5}
 .x-tool-main{display:flex;flex-direction:column;gap:8px;background:none;border:0;padding:0;color:inherit;font:inherit;text-align:start;cursor:pointer;flex:1;width:100%}
@@ -996,22 +996,32 @@ VIEWS.home = function(){
 
 VIEWS.ext = function(){
   const groups = [
-    {title:"Create & media",desc:"Images, photos and voice",ids:["img","tryon","voice"]},
-    {title:"Writing & learning",desc:"Work with words and ideas",ids:["tr","sum","rw","mail","grammar","ex","plan","brain","interview","code"]},
-    {title:"Search & utilities",desc:"Find information and get things done",ids:["wiki","song","qr","ta","rem","wx","recipe"]},
-    {title:"Wellbeing",desc:"Small daily check-ins",ids:["mood"]}
+    {title:"Create & media",desc:"Visual creation and voice",ids:["img","tryon","voice"]},
+    {title:"Writing & productivity",desc:"Write, learn and organize",ids:["tr","sum","rw","mail","grammar","ex","plan","brain","interview","code"]},
+    {title:"Explore & utilities",desc:"Discover, search and plan",ids:["wiki","song","qr","ta","rem","wx","recipe","trip"]},
+    {title:"Personal",desc:"Daily wellbeing",ids:["mood"]}
   ];
+  const enabled = EXT.filter(function(e){return !!S.ext[e.id];}).length;
+  const total = EXT.length;
   const card = function(e){
     const on = !!S.ext[e.id];
     const body = '<span class="x-ic" style="color:'+e.c+'">'+I(e.i)+'</span><b>'+e.n+'</b><small>'+e.d+'</small>';
     const main = e.p ? '<button class="x-tool-main" data-a="tool" data-v="'+e.id+'"'+(on?'':' disabled')+'>'+body+'</button>' : '<div class="x-tool-main">'+body+'</div>';
     return '<div class="x-tool'+(on?'':' off')+'">'+main+'<button class="sw" role="switch" aria-checked="'+on+'" aria-label="Enable '+e.n+'" data-a="ext" data-v="'+e.id+'"></button></div>';
   };
+  const voice = '<button class="x-tool x-tool-voice" data-a="tool" data-v="voice"><span class="x-ic">'+I('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/>')+'</span><b>Voice assistant</b><small>Talk naturally with your assistant</small><span class="x-tool-arrow">↗</span></button>';
   const sections = groups.map(function(g){
     const items = g.ids.map(function(id){ return EXT.find(function(e){return e.id===id;}); }).filter(Boolean);
-    return '<section class="x-tool-group"><div class="x-sec"><div><h2>'+g.title+'</h2><small>'+g.desc+'</small></div><span>'+items.length+'</span></div><div class="x-tools">'+items.map(card).join("")+'</div></section>';
+    const cards = g.ids.map(function(id){
+      if(id==="voice") return voice;
+      const e=EXT.find(function(x){return x.id===id;});
+      return e?card(e):"";
+    }).join("");
+    return '<section class="x-tool-group"><div class="x-dash-section"><div><h2>'+g.title+'</h2><p>'+g.desc+'</p></div><span>'+g.ids.length.toString().padStart(2,"0")+'</span></div><div class="x-tools">'+cards+'</div></section>';
   }).join("");
-  return '<div class="x-kick">Studio</div><div class="x-title">Tools</div><p class="x-sub">Everything you need, neatly organized.</p>'+sections;
+  return '<div class="x-dash-head"><div><div class="x-kick">WORKSPACE</div><div class="x-title">Tools</div><p class="x-sub">A clear space for everything you can do.</p></div><div class="x-dash-mark">'+I('<path d="M4 13h6V4H4zM14 20h6v-9h-6zM14 8h6V4h-6zM4 20h6v-3H4z"/>')+'</div></div>'
+    +'<div class="x-dash-stats"><div><strong>'+total+'</strong><span>TOOLS</span></div><i></i><div><strong>'+enabled+'</strong><span>ENABLED</span></div><i></i><div><strong>'+groups.length+'</strong><span>CATEGORIES</span></div></div>'
+    +sections;
 };
 
 VIEWS.chats = function(){
