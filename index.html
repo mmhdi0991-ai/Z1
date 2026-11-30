@@ -2493,6 +2493,93 @@ vmic.onclick=toggleMic;
 @media(max-height:700px){#vm .vw{width:min(48vw,205px)}}
 @media(prefers-reduced-motion:reduce){#orb:before,#vm .vw:before,#vm .vw:after{animation:none!important}}
 </style>
+
+<style id="ZYRXAI_MARKET_SAFE_V1">
+.mi-safe{margin:16px 0;padding:16px;border:1px solid rgba(233,216,166,.2);border-radius:18px;background:linear-gradient(145deg,rgba(233,216,166,.09),rgba(255,255,255,.025));color:var(--tx)}
+.mi-safe-entry{width:100%;display:flex;align-items:center;gap:12px;padding:14px;margin:18px 0 8px;border-radius:16px;border:1px solid rgba(233,216,166,.25);background:rgba(233,216,166,.08);color:var(--tx);text-align:left}
+.mi-safe-entry .mi-symbol{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:rgba(233,216,166,.15);color:#e9d8a6;font-size:23px}
+.mi-safe-entry span:nth-child(2){flex:1;display:grid;gap:4px}.mi-safe-entry b{font-size:14px}.mi-safe-entry small{font-size:10px;color:var(--soft)}
+.mi-safe-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.mi-safe-back,.mi-safe-refresh{padding:9px 11px;border:1px solid rgba(233,216,166,.22);border-radius:11px;color:#e9d8a6;font-size:11px}
+.mi-safe-kicker{font-size:9px;letter-spacing:.16em;color:#e9d8a6}
+.mi-safe h1{font-size:25px;margin:13px 0 5px}.mi-safe .mi-sub{font-size:11px;color:var(--soft);margin:0 0 16px}
+.mi-safe-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.mi-safe-card{padding:13px;border-radius:14px;border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.035);min-width:0}
+.mi-safe-card.active{border-color:rgba(233,216,166,.55);background:rgba(233,216,166,.07)}
+.mi-safe-card small{display:block;color:var(--soft);font-size:9px}.mi-safe-card b{display:block;font-size:13px;margin:5px 0}.mi-safe-card strong{font-size:17px;display:block;overflow-wrap:anywhere}.mi-safe-card em{font-size:10px;font-style:normal;display:block;margin-top:5px}
+.mi-safe-panel{margin-top:12px;padding:15px;border-radius:16px;border:1px solid rgba(233,216,166,.17);background:rgba(255,255,255,.025)}
+.mi-safe-panel h2{font-size:15px;margin:0 0 10px}.mi-safe-panel p{font-size:11px;line-height:1.75;color:var(--soft);margin:6px 0}
+.mi-safe-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mi-safe-stat{padding:10px;border-radius:11px;background:rgba(255,255,255,.04)}.mi-safe-stat small{display:block;color:var(--soft);font-size:9px}.mi-safe-stat b{display:block;font-size:14px;margin-top:5px}
+.mi-safe-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.mi-safe-links a{font-size:10px;color:#e9d8a6;text-decoration:none;padding:8px 10px;border:1px solid rgba(233,216,166,.2);border-radius:10px}
+.mi-safe-report{direction:rtl;text-align:right;line-height:1.9;font-size:12px;color:var(--tx)}
+.mi-safe-note{font-size:9px!important;line-height:1.7;color:var(--soft)!important}
+.mi-safe-positive{color:#75d6a0!important}.mi-safe-negative{color:#ff9292!important}
+</style>
+
+<script id="ZYRXAI_MARKET_SAFE_V1">
+(function(){
+ "use strict";
+ if(typeof VIEWS==="undefined"||typeof ACT==="undefined"||typeof render!=="function") return;
+ const M={asset:"btc",ticker:null,candles:null,updated:null,loading:false,error:""};
+ const assets={
+  btc:{name:"Bitcoin",symbol:"BTC / USD",url:"https://www.binance.com/en/trade/BTC_USDT",source:"Binance public market API"},
+  xau:{name:"Global Gold",symbol:"XAU / USD",url:"https://www.tradingview.com/symbols/XAUUSD/",source:"TradingView"},
+  usd:{name:"US Dollar · Iran",symbol:"USD / IRR",url:"https://www.tgju.org/profile/price_dollar_rl",source:"TGJU"},
+  gold18:{name:"Iran 18K Gold",symbol:"18K Gold",url:"https://www.tgju.org/profile/geram18",source:"TGJU"}
+ };
+ const fmt=n=>Number(n).toLocaleString("en-US",{maximumFractionDigits:2});
+ function sma(a,n){if(a.length<n)return null;return a.slice(-n).reduce((x,y)=>x+y,0)/n;}
+ function rsi(a,n){if(a.length<n+1)return null;let g=0,l=0;for(let i=a.length-n;i<a.length;i++){const d=a[i]-a[i-1];if(d>0)g+=d;else l-=d;}if(!l)return 100;return 100-100/(1+(g/n)/(l/n));}
+ async function refresh(){
+  if(M.loading)return;M.loading=true;M.error="";
+  try{
+   const [tr,kr]=await Promise.all([
+    fetch("https://api.binance.com/api/v3/ticker/24hr?symbol=BTCUSDT",{cache:"no-store"}),
+    fetch("https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1h&limit=100",{cache:"no-store"})
+   ]);
+   if(!tr.ok||!kr.ok)throw new Error("Live BTC feed is temporarily unavailable");
+   const t=await tr.json(),k=await kr.json();
+   if(!t.lastPrice||!Array.isArray(k)||k.length<50)throw new Error("The market feed returned incomplete data");
+   M.ticker={price:+t.lastPrice,change:+t.priceChangePercent,high:+t.highPrice,low:+t.lowPrice,volume:+t.quoteVolume};
+   M.candles=k.map(x=>+x[4]);M.updated=Date.now();
+  }catch(e){M.error=e.message||"Unable to load market data";}
+  finally{M.loading=false;if(tab==="market")render(true);}
+ }
+ function report(){
+  if(!M.ticker||!M.candles)return "برای تولید تحلیل معتبر، ابتدا دادهٔ زندهٔ بازار دریافت می‌شود.";
+  const c=M.candles,price=M.ticker.price,s20=sma(c,20),s50=sma(c,50),rv=rsi(c,14);
+  let trend="خنثی";if(price>s20&&s20>s50)trend="صعودی";else if(price<s20&&s20<s50)trend="نزولی";
+  let momentum="متعادل";if(rv>=70)momentum="در محدودهٔ اشباع خرید";else if(rv<=30)momentum="در محدودهٔ اشباع فروش";
+  return "دادهٔ یک‌ساعتهٔ بیت‌کوین نشان می‌دهد روند کوتاه‌مدت فعلاً "+trend+" است. RSI چهارده‌دوره‌ای "+(rv===null?"در دسترس نیست":rv.toFixed(1))+" است و مومنتوم در وضعیت "+momentum+" قرار دارد. میانگین متحرک ۲۰ ساعته "+fmt(s20)+" و میانگین ۵۰ ساعته "+fmt(s50)+" دلار است. این ارزیابی صرفاً تکنیکال و مبتنی بر دادهٔ دریافت‌شده است؛ خبرها و عوامل بنیادی هنوز به موتور تحلیل متصل نشده‌اند و این متن توصیهٔ خرید یا فروش نیست.";
+ }
+ VIEWS.market=function(){
+  const a=assets[M.asset],t=M.ticker,c=M.candles,rv=c?rsi(c,14):null,s20=c?sma(c,20):null,s50=c?sma(c,50):null;
+  const btcPrice=t?"$"+fmt(t.price):"—",chg=t?(t.change>=0?"+":"")+t.change.toFixed(2)+"%":"Waiting for live feed";
+  const card=(id,icon)=>{const x=assets[id],active=M.asset===id;return '<button class="mi-safe-card '+(active?"active":"")+'" data-a="miAsset" data-v="'+id+'"><small>'+icon+' · '+x.symbol+'</small><b>'+x.name+'</b><strong>'+(id==="btc"?btcPrice:"—")+'</strong><em class="'+(id==="btc"&&t?(t.change>=0?"mi-safe-positive":"mi-safe-negative"):"")+'">'+(id==="btc"?chg:"Live provider link")+'</em></button>';};
+  return '<div class="mi-safe"><div class="mi-safe-head"><button class="mi-safe-back" data-a="miBack">‹ Tools</button><span class="mi-safe-kicker">ZYRXAI · MARKET INTELLIGENCE</span></div><h1>Market Intelligence</h1><p class="mi-sub">Live market data · Technical signals · Fundamental context</p><div class="mi-safe-head"><span class="mi-safe-kicker">MARKET WATCHLIST</span><button class="mi-safe-refresh" data-a="miRefresh">'+(M.loading?"Updating…":"↻ Refresh")+'</button></div><div class="mi-safe-grid" style="margin-top:10px">'+card("xau","Au")+card("btc","₿")+card("usd","$")+card("gold18","◈")+'</div><section class="mi-safe-panel"><h2>'+(a?a.name:"Market")+' · '+(a?a.symbol:"")+'</h2><p>Source: '+(a?a.source:"—")+' · Last update: '+(M.updated?new Date(M.updated).toLocaleString("en-GB"):"Not available")+'</p>'+(M.asset==="btc"&&t?'<div class="mi-safe-stats"><div class="mi-safe-stat"><small>24H HIGH</small><b>
+
+</html>+fmt(t.high)+'</b></div><div class="mi-safe-stat"><small>24H LOW</small><b>
+
+</html>+fmt(t.low)+'</b></div><div class="mi-safe-stat"><small>24H CHANGE</small><b class="'+(t.change>=0?"mi-safe-positive":"mi-safe-negative")+'">'+chg+'</b></div><div class="mi-safe-stat"><small>24H QUOTE VOLUME</small><b>
+
+</html>+fmt(t.volume)+'</b></div></div><div class="mi-safe-stats" style="margin-top:9px"><div class="mi-safe-stat"><small>SMA 20 · 1H</small><b>
+
+</html>+fmt(s20)+'</b></div><div class="mi-safe-stat"><small>SMA 50 · 1H</small><b>
+
+</html>+fmt(s50)+'</b></div><div class="mi-safe-stat"><small>RSI 14 · 1H</small><b>'+fmt(rv)+'</b></div><div class="mi-safe-stat"><small>1H TREND</small><b>'+(t.price>s20&&s20>s50?"Bullish":t.price<s20&&s20<s50?"Bearish":"Neutral")+'</b></div></div>':'<p>'+(M.error&&M.asset==="btc"?M.error:"A verified live feed for this market is not connected yet. No estimated or sample prices are shown.")+'</p>')+'<div class="mi-safe-links"><a href="'+a.url+'" target="_blank" rel="noopener">Open source ↗</a></div></section><section class="mi-safe-panel"><h2>AI market report · فارسی</h2><div class="mi-safe-report">'+(M.asset==="btc"?report():"برای این بازار هنوز منبع دادهٔ زنده به برنامه متصل نشده است؛ بنابراین تحلیل عددی یا سیگنال ساختگی نمایش داده نمی‌شود.")+'</div><p class="mi-safe-note">BTC technical metrics are calculated from Binance 1-hour candles. Fundamental news, Iranian market feeds and scheduled hourly server reports require backend integration. Informational only; not financial advice.</p></section></div>';
+ };
+ const oldExt=VIEWS.ext;
+ VIEWS.ext=function(){return oldExt()+'<button class="mi-safe-entry" data-a="market"><span class="mi-symbol">⌁</span><span><b>Market Intelligence</b><small>Gold · Bitcoin · USD/IRR · Iran 18K Gold</small></span><span>↗</span></button>';};
+ ACT.market=function(){tab="market";render();refresh();};
+ ACT.miBack=function(){tab="ext";render();};
+ ACT.miAsset=function(v){if(assets[v]){M.asset=v;render(true);if(v==="btc"&&!M.ticker)refresh();}};
+ ACT.miRefresh=refresh;
+ let lastAuto=0;
+ document.addEventListener("visibilitychange",function(){if(!document.hidden&&tab==="market"&&Date.now()-lastAuto>3600000){lastAuto=Date.now();refresh();}});
+ const originalRefresh=refresh;
+ setInterval(function(){if(tab==="market"&&!document.hidden){lastAuto=Date.now();originalRefresh();}},3600000);
+})();
+</script>
 </body>
 
 </html>
