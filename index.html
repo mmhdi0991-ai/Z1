@@ -884,7 +884,7 @@ home(){
   const day = new Date().toLocaleDateString(S.lang==="fa"?"fa-IR":"en-US",{weekday:"long"});
   const line = m ? (m>=4?"You seem lighter today. Want to build on that?":m>=3?"Steady day so far. Pick up where you left off?":"Heavy days pass. Start small, we can go slow.") : "How are you feeling tonight?";
   const cont = last
-    ? '<div class="glass card"><div class="eyebrow">Continue</div><div class="ctitle">'+esc(last.title||"Untitled conversation")+'</div><div class="row2"><button class="pill pri" data-a="open" data-v="'+last.id+'">Open</button><button class="pill gp" data-a="tool" data-v="tryon">Turn 360°</button></div></div>'
+    ? '<div class="glass card"><div class="eyebrow">Continue</div><div class="ctitle">'+esc(last.title||"New chat")+'</div><div class="row2"><button class="pill pri" data-a="open" data-v="'+last.id+'">Open</button><button class="pill gp" data-a="tool" data-v="tryon">Turn 360°</button></div></div>'
     : '<div class="glass card"><div class="eyebrow">Start</div><div class="ctitle">Begin a new conversation</div><div class="row2"><button class="pill pri" data-a="new">New chat</button></div></div>';
   return '<div class="eyebrow dim">'+esc(day)+' '+(hr<5?'night':hr<12?'morning':hr<18?'afternoon':'evening')+'</div>'
    +'<div class="big">'+greet+'</div>'
@@ -913,7 +913,7 @@ home(){
   const MOODL=["","Low","Down","Okay","Calm","Great"];
   [0,1].forEach(i=>{ const d=new Date(); d.setDate(d.getDate()-i); const sc=S.mood[key(d)]; if(sc) groups[i?"Yesterday":"Today"].push({chk:1,sc:sc,ts:d.getTime()}); });
   r.forEach(c=>{ const dd=new Date(c.ts).toDateString(); (dd===today?groups.Today:dd===y?groups.Yesterday:groups.Earlier).push(c); });
-  const rowH = c => c.chk ? '<div class="hrow" style="cursor:default"><span class="ic">🌙</span><span class="m"><b>Evening check-in</b><small>'+(MOODL[c.sc]||'Check-in')+' · '+Math.min(10,c.sc*2)+'/10</small></span></div>' : '<button class="hrow" data-a="open" data-v="'+c.id+'"><span class="ic" style="--c:#E9D8A6">💬</span><span class="m"><b>'+esc(c.title||"Untitled")+'</b><small>'+when(c.ts)+' · '+c.msgs.length+' messages</small></span><span class="chev">›</span></button>';
+  const rowH = c => c.chk ? '<div class="hrow" style="cursor:default"><span class="ic">🌙</span><span class="m"><b>Evening check-in</b><small>'+(MOODL[c.sc]||'Check-in')+' · '+Math.min(10,c.sc*2)+'/10</small></span></div>' : '<button class="hrow" data-a="open" data-v="'+c.id+'"><span class="ic" style="--c:#E9D8A6">💬</span><span class="m"><b>'+esc(c.title||"New chat")+'</b><small>'+when(c.ts)+' · '+c.msgs.length+' messages</small></span><span class="chev">›</span></button>';
   const head='<div class="eyebrow">Journal</div><div class="big">History</div>';
   const cells=[]; for(let i=28;i>=0;i--){ const d=new Date(); d.setDate(d.getDate()-i); const sc=S.mood[key(d)]; cells.push('<i style="background:rgba(233,216,166,'+(sc?(0.15+sc*0.15).toFixed(2):'0.08')+')"></i>'); }
   const heat='<div class="sec">This month</div><div class="glass" style="padding:14px"><div class="heat">'+cells.join("")+'</div></div>';
@@ -1383,12 +1383,11 @@ async function api(body,onDelta){
   const j=await r.json(); if(j&&/open ZyrxAI from inside Telegram/.test(j.reply||"")&&!initData){ try{localStorage.removeItem("tgl")}catch(e){} showLogin(); } return j;
 }
 function quiet(t){ if(!API_URL) return toast("Saved"); api({message:t}).then(()=>toast("Updated")).catch(()=>toast("Couldn't update")); }
-function chatTitleFromText(v){ return String(v||"").replace(/^\s*(?:(?:سلام|درود|وقت بخیر|hi|hello|hey)[،,!.؟?\s]*)+/i,"").trim().slice(0,40); }
 async function send(){
   const t=$("in"), text=t.value.trim(), atts=pend; if((!text&&!atts.length)||busy) return;
   const chat=cur; let pendMsg=null, ph=null; busy=true; const q=rq; rq=""; drawRq();
   if(!chats.includes(chat)) chats.unshift(chat);
-  if(!chat.title){ const newTitle=chatTitleFromText(text)||(!text?(atts[0].name||"Attachment"):""); if(newTitle) chat.title=newTitle; }
+  
   const hist=chat.msgs.slice(-10).map(m=>({role:m.role,text:(m.q?'[Replying to: '+m.q+'] ':"")+(m.text||"")})), td=key(new Date());
   chat.msgs.push({role:"user",text,q,att:atts.map(({type,name,thumb})=>({type,name,thumb}))}); chat.ts=Date.now();
   if(!S.days.includes(td)){ S.days=S.days.concat(td).slice(-60); saveS(); }
@@ -1872,7 +1871,7 @@ function COV(go){ return '<div class="gcov '+(go?'gout':'gin')+'"><div class="gg
     show(tr,ans);
     if(tr){
       if(!chats.includes(chat)) chats.unshift(chat);
-      if(!chat.title){ const newTitle=chatTitleFromText(tr); if(newTitle) chat.title=newTitle; }
+      
       chat.msgs.push({role:"user",text:tr,att:[]});
       chat.msgs.push({role:"assistant",text:ans});
       chat.ts=Date.now(); saveC();
@@ -1994,7 +1993,7 @@ function COV(go){ return '<div class="gcov '+(go?'gout':'gin')+'"><div class="gg
     if(!tn.u&&!tn.a) return;
     const chat=tn.chat;
     if(!chats.includes(chat)) chats.unshift(chat);
-    if(!chat.title){ const newTitle=chatTitleFromText(tn.u||tn.a); if(newTitle) chat.title=newTitle; }
+    
     if(tn.u) chat.msgs.push({role:"user",text:tn.u,att:[]});
     if(tn.a) chat.msgs.push({role:"assistant",text:tn.a});
     chat.ts=Date.now(); saveC();
