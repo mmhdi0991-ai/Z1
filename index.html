@@ -1383,11 +1383,12 @@ async function api(body,onDelta){
   const j=await r.json(); if(j&&/open ZyrxAI from inside Telegram/.test(j.reply||"")&&!initData){ try{localStorage.removeItem("tgl")}catch(e){} showLogin(); } return j;
 }
 function quiet(t){ if(!API_URL) return toast("Saved"); api({message:t}).then(()=>toast("Updated")).catch(()=>toast("Couldn't update")); }
+function chatTitleFromText(v){ return String(v||"").replace(/^\s*(?:(?:سلام|درود|وقت بخیر|hi|hello|hey)[،,!.؟?\s]*)+/i,"").trim().slice(0,40); }
 async function send(){
   const t=$("in"), text=t.value.trim(), atts=pend; if((!text&&!atts.length)||busy) return;
   const chat=cur; let pendMsg=null, ph=null; busy=true; const q=rq; rq=""; drawRq();
   if(!chats.includes(chat)) chats.unshift(chat);
-  if(!chat.title) chat.title=(text||atts[0].name||"Attachment").slice(0,40);
+  if(!chat.title){ const newTitle=chatTitleFromText(text)||(!text?(atts[0].name||"Attachment"):""); if(newTitle) chat.title=newTitle; }
   const hist=chat.msgs.slice(-10).map(m=>({role:m.role,text:(m.q?'[Replying to: '+m.q+'] ':"")+(m.text||"")})), td=key(new Date());
   chat.msgs.push({role:"user",text,q,att:atts.map(({type,name,thumb})=>({type,name,thumb}))}); chat.ts=Date.now();
   if(!S.days.includes(td)){ S.days=S.days.concat(td).slice(-60); saveS(); }
@@ -1871,7 +1872,7 @@ function COV(go){ return '<div class="gcov '+(go?'gout':'gin')+'"><div class="gg
     show(tr,ans);
     if(tr){
       if(!chats.includes(chat)) chats.unshift(chat);
-      if(!chat.title) chat.title=tr.slice(0,40);
+      if(!chat.title){ const newTitle=chatTitleFromText(tr); if(newTitle) chat.title=newTitle; }
       chat.msgs.push({role:"user",text:tr,att:[]});
       chat.msgs.push({role:"assistant",text:ans});
       chat.ts=Date.now(); saveC();
@@ -1993,7 +1994,7 @@ function COV(go){ return '<div class="gcov '+(go?'gout':'gin')+'"><div class="gg
     if(!tn.u&&!tn.a) return;
     const chat=tn.chat;
     if(!chats.includes(chat)) chats.unshift(chat);
-    if(!chat.title) chat.title=(tn.u||tn.a).slice(0,40);
+    if(!chat.title){ const newTitle=chatTitleFromText(tn.u||tn.a); if(newTitle) chat.title=newTitle; }
     if(tn.u) chat.msgs.push({role:"user",text:tn.u,att:[]});
     if(tn.a) chat.msgs.push({role:"assistant",text:tn.a});
     chat.ts=Date.now(); saveC();
