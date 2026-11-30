@@ -1222,6 +1222,7 @@ function draw(){
       +(m.audio?'<button class="play" data-i="'+i+'">'+I('<path d="M7 5l12 7-12 7z"/>')+'Play voice reply</button>':"")
       +(m.tr?'<div class="tr" dir="auto">'+md(m.tr)+'</div>':"")
       +'<div class="acts">'
+      +(m.error&&!m.att?'<button class="cp" data-k="retry" data-i="'+i+'" aria-label="Retry response" title="Retry">↻</button>':"")
       +(!m.img&&m.text?'<button class="cp" data-k="replyT" data-i="'+i+'" aria-label="Reply">'+I('<path d="M9 14L4 9l5-5M4 9h10a6 6 0 016 6v3"/>')+'</button>':"")+'<button class="cp" data-k="copy" data-i="'+i+'" aria-label="Copy">'+I('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 012-2h9"/>')+'</button>'
       +(m.img?'<button class="cp" data-k="dl" data-i="'+i+'" aria-label="Download">'+I('<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>')+'</button><button class="cp" data-k="reply" data-i="'+i+'" aria-label="Reply">'+I('<path d="M9 14L4 9l5-5M4 9h10a6 6 0 016 6v3"/>')+'</button>':"")+'<button class="cp" data-k="listen" data-i="'+i+'" aria-label="Listen">'+I('<path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 010 6"/>')+'</button>'
       +'<button class="cp" data-k="tr" data-i="'+i+'" aria-label="Translate">'+I('<path d="M4 5h9M8 3v2M6 9c1 3 4 5 7 6M13 21l4-9 4 9M14.5 18h5"/>')+'</button></div></div>').join("");
@@ -1399,7 +1400,7 @@ async function send(){
   let sm=null, sb=null; const canStream=!atts.length&&!isImg;
   const onD=acc=>{ if(!sm){ loader(false); sm=ph||{role:"assistant",text:""}; if(!ph) chat.msgs.push(sm); if(chat===cur){ draw(); sb=document.querySelector("#list .a:last-child .body"); } } sm.text=acc; delete sm.wait; if(sb&&chat===cur){ sb.innerHTML=md(acc); down(); } };
   try{ const _to=new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),40000)); res=await Promise.race([api({message:role+(q?'[Replying to: '+q+'] '+text:text),attachments:atts.map(({type,name,mime,data})=>({type,name,mime,data})),history:hist},canStream?onD:null),_to]); }
-  catch(e){ const why=(e&&e.message==='timeout')?'The server took too long to answer.':'Connection problem ('+((e&&e.message)||'error')+').'; res=(sm&&sm.text)?{reply:sm.text}:{reply:"Sorry, I couldn't get an answer. "+why+" Please try again."}; }
+  catch(e){ const why=(e&&e.message==='timeout')?'The server took too long to answer.':'Connection problem ('+((e&&e.message)||'error')+').'; res=(sm&&sm.text)?{reply:sm.text}:{reply:"Sorry, I couldn't get an answer. "+why+" Please try again."}; if(!(sm&&sm.text)) ph && (ph.error=!atts.length); }
   const reply=res.reply||((res.image||res.imageUrl)?"":"The assistant returned an empty answer. Please try again."), m=sm||ph||{role:"assistant",text:"",pend:!!pendMsg};
   loader(false); $("typing").hidden=true;
   if(sm||ph){} else if(pendMsg){ const pi=chat.msgs.indexOf(pendMsg); if(pi>=0) chat.msgs[pi]=m; else chat.msgs.push(m); } else { chat.msgs.push(m); if(chat===cur) draw(); }
@@ -1638,6 +1639,17 @@ $("list").onclick=async e=>{
   if(b.dataset.k==="dl"){ dlImg(m); return; }
   if(b.dataset.k==="reply"){ replyImg(m); return; }
   if(b.dataset.k==="replyT"){ replyT(m); return; }
+  if(b.dataset.k==="retry"){
+    if(busy||!m.error) return;
+    let ui=cur.msgs.lastIndexOf(m)-1;
+    while(ui>=0&&cur.msgs[ui].role!=="user") ui--;
+    if(ui<0) return;
+    const original=cur.msgs[ui];
+    if(original.att&&original.att.length) return toast("Attachments cannot be retried yet");
+    const prompt=original.text||"", quote=original.q||"";
+    cur.msgs.splice(ui,cur.msgs.length-ui);
+    rq=quote; $("in").value=prompt; fit(); saveC(); draw(); send(); return;
+  }
   if(b.dataset.k==="copy"){ try{ await copyText(m.text); toast("Copied"); }catch(x){ toast("Couldn't copy"); } }
   else if(b.dataset.k==="listen") listen(m); else tran(m);
 };
