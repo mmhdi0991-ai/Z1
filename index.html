@@ -2467,6 +2467,32 @@ vmic.onclick=toggleMic;
  labels();
 })();
 </script>
+
+<style id="zyrxai-voice-orb-v2">
+/* Futuristic liquid-glass voice core */
+#vm .vw{position:relative;width:min(66vw,270px);aspect-ratio:1;isolation:isolate}
+#vm .vw:before,#vm .vw:after{content:"";position:absolute;inset:2%;border-radius:50%;pointer-events:none}
+#vm .vw:before{border:1px solid color-mix(in srgb,var(--ac) 55%,transparent);box-shadow:0 0 24px color-mix(in srgb,var(--ac) 28%,transparent),inset 0 0 28px color-mix(in srgb,var(--ac) 16%,transparent);animation:voiceHalo 8s linear infinite}
+#vm .vw:after{inset:-7%;border:1px solid color-mix(in srgb,var(--ac) 24%,transparent);mask:radial-gradient(transparent 62%,#000 64%);animation:voiceHalo 18s linear infinite reverse}
+#orb{position:relative;display:block;width:76%;height:76%;padding:0;overflow:hidden;border:1px solid rgba(255,255,255,.52);border-radius:50%;
+ background:
+ radial-gradient(ellipse at 34% 22%,rgba(255,255,255,.96) 0%,rgba(220,210,255,.72) 5%,transparent 23%),
+ radial-gradient(ellipse at 68% 76%,rgba(0,225,255,.72) 0%,transparent 36%),
+ radial-gradient(ellipse at 28% 72%,rgba(255,76,190,.58) 0%,transparent 40%),
+ conic-gradient(from 25deg,#21134d,#7045d9,#16a8d1,#6b3bd2,#17133d);
+ box-shadow:inset -18px -22px 38px rgba(4,5,25,.72),inset 12px 10px 28px rgba(255,255,255,.28),0 0 30px color-mix(in srgb,var(--ac) 58%,transparent),0 0 90px color-mix(in srgb,var(--ac) 35%,transparent);
+ transform:scale(calc(1 + var(--lv)*.16));transition:transform .12s ease,filter .3s ease;isolation:isolate}
+#orb:before{content:"";position:absolute;inset:-35%;border-radius:42%;background:conic-gradient(from 0deg,transparent 0 18%,rgba(255,255,255,.62) 26%,rgba(87,231,255,.42) 36%,transparent 48% 68%,rgba(255,123,220,.46) 80%,transparent 90%);filter:blur(9px);animation:voiceFlow 5.5s linear infinite;mix-blend-mode:screen}
+#orb:after{content:"";position:absolute;inset:15%;border-radius:50%;border:1px solid rgba(255,255,255,.35);box-shadow:inset 0 0 26px rgba(255,255,255,.14),0 0 24px rgba(116,92,255,.24);background:radial-gradient(circle at 38% 30%,rgba(255,255,255,.22),transparent 58%);backdrop-filter:blur(1px)}
+#vm[data-s=listening] #orb{filter:saturate(1.15) brightness(1.06)}
+#vm[data-s=thinking] #orb:before{animation-duration:1.7s}
+#vm[data-s=speaking] #orb{box-shadow:inset -18px -22px 38px rgba(4,5,25,.62),inset 12px 10px 28px rgba(255,255,255,.34),0 0 42px rgba(74,211,255,.68),0 0 115px color-mix(in srgb,var(--ac) 54%,transparent)}
+#vm[data-s=muted] #orb{filter:grayscale(.7) brightness(.68)}
+@keyframes voiceFlow{to{transform:rotate(360deg)}}
+@keyframes voiceHalo{to{transform:rotate(360deg)}}
+@media(max-height:700px){#vm .vw{width:min(48vw,205px)}}
+@media(prefers-reduced-motion:reduce){#orb:before,#vm .vw:before,#vm .vw:after{animation:none!important}}
+</style>
 </body>
 
 </html>
