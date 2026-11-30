@@ -1435,11 +1435,20 @@ async function send(){
   down();
   if(tg&&S.haptic!==0) tg.HapticFeedback.impactOccurred("light");
   let res;
+  const creatorQuestion=/\b(who (made|created|built|developed) you|who is your creator|who is your developer|your creator|your developer)\b|سازنده(ت|ات)? کیه|چه کسی (تو را|تورو|شما را) ساخته|توسعه.?دهنده.?ات کیه|خالق(ت|ات) کیه|طراح(ت|ات) کیه|مالک(ت|ات) کیه/i.test(text);
+  if(creatorQuestion&&!atts.length){
+    const creatorName=(typeof DEV!=="undefined"&&DEV.name)?DEV.name:"";
+    const creatorIG=(typeof DEV!=="undefined"&&DEV.instagram)?String(DEV.instagram).replace(/^@/,""):"";
+    const creatorLabel=creatorName||"تیم سازندهٔ ZYRXAI";
+    res={reply:"من ZYRXAI هستم؛ این هوش مصنوعی توسط "+creatorLabel+" طراحی و توسعه داده شده است.\n\nبرای آشنایی بیشتر یا ارتباط با سازنده می‌توانید از طریق اینستاگرام اقدام کنید: "+(creatorIG?"@"+creatorIG+" — https://instagram.com/"+encodeURIComponent(creatorIG):"اطلاعات تماس در بخش Settings برنامه قرار دارد")+"\n\nاز حمایت و همراهی شما سپاسگزارم."};
+  } else {
   const role=(typeof window.__persPrefix==="function")?window.__persPrefix(typeof cur!=="undefined"&&cur?cur.persona:""):"";
   let sm=null, sb=null; const canStream=!atts.length&&!isImg;
   const onD=acc=>{ if(!sm){ loader(false); sm=ph||{role:"assistant",text:""}; if(!ph) chat.msgs.push(sm); if(chat===cur){ draw(); sb=document.querySelector("#list .a:last-child .body"); } } sm.text=acc; delete sm.wait; if(sb&&chat===cur){ sb.innerHTML=md(acc); down(); } };
   try{ const _to=new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),40000)); res=await Promise.race([api({message:role+(q?'[Replying to: '+q+'] '+text:text),attachments:atts.map(({type,name,mime,data})=>({type,name,mime,data})),history:hist},canStream?onD:null),_to]); }
   catch(e){ const why=(e&&e.message==='timeout')?'The server took too long to answer.':'Connection problem ('+((e&&e.message)||'error')+').'; res=(sm&&sm.text)?{reply:sm.text}:{reply:"Sorry, I couldn't get an answer. "+why+" Please try again."}; if(!(sm&&sm.text)) ph && (ph.error=!atts.length); }
+  } // ZYRXAI_CREATOR_REPLY_V1
+
   const reply=res.reply||((res.image||res.imageUrl)?"":"The assistant returned an empty answer. Please try again."), m=sm||ph||{role:"assistant",text:"",pend:!!pendMsg};
   loader(false); $("typing").hidden=true;
   if(sm||ph){} else if(pendMsg){ const pi=chat.msgs.indexOf(pendMsg); if(pi>=0) chat.msgs[pi]=m; else chat.msgs.push(m); } else { chat.msgs.push(m); if(chat===cur) draw(); }
