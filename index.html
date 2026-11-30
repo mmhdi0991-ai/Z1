@@ -1212,7 +1212,7 @@ document.addEventListener('pointermove',e=>{
   el.style.setProperty('--my',((e.clientY-r.top)/r.height*100).toFixed(1)+'%');
 },{passive:true});
 function draw(){
-  $("ttl").textContent = cur.title||"New chat";
+  $("ttl").textContent = "";
   $("hint").hidden = cur.msgs.length>0;
   $("list").innerHTML = cur.msgs.map((m,i)=> m.role==="user"
     ? '<div class="u"><div class="ub" dir="auto" data-k="replyT" data-i="'+i+'">'+(m.q?'<div class="qt">'+esc(m.q)+'</div>':"")+(m.att||[]).map(attH).join("")+esc(m.text||"")+'</div></div>'
