@@ -629,19 +629,19 @@ body.hc #chat footer{padding-bottom:8px}
 .x-btn{border:0;border-radius:999px;padding:10px 18px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;background:none;color:#E9D8A6;border:1px solid rgba(233,216,166,.35)}
 .x-btn.pri{background:#E9D8A6;color:#4E0D1D;border-color:#E9D8A6}
 .x-btn:disabled{opacity:.4}
-.x-ic{width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.09);display:grid;place-items:center;font-size:17px;flex:none;color:#E9D8A6}
+.x-ic{width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.09);display:grid;place-items:center;font-size:17px;flex:none;color:#E9D8A6}
 .x-ic svg.i{width:18px;height:18px}
 
 /* ---- Home ---- */
 .x-moods{display:flex;justify-content:space-between;gap:6px}
 .x-moods button{width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.05);border:1px solid rgba(233,216,166,.16);font-size:22px;cursor:pointer;transition:transform .25s,background .25s,border-color .25s}
 .x-moods button.on{background:rgba(233,216,166,.24);border-color:#E9D8A6;transform:scale(1.08)}
-.x-tools{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.x-tool{position:relative;display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:20px;background:rgba(255,255,255,.05);border:1px solid rgba(233,216,166,.14);min-height:118px;text-align:start;color:inherit}
+.x-tools{display:grid;grid-template-columns:1fr 1fr;gap:9px}.x-tool-group{margin-top:4px}.x-tool-group .x-sec{margin:22px 4px 10px;align-items:center}.x-tool-group .x-sec>div{display:flex;flex-direction:column;gap:4px}.x-tool-group .x-sec small{font-size:11px;color:rgba(244,236,220,.48)}
+.x-tool{position:relative;display:flex;flex-direction:column;gap:7px;padding:12px;border-radius:16px;background:rgba(255,255,255,.045);border:1px solid rgba(233,216,166,.11);min-height:104px;text-align:start;color:inherit}
 .x-tool.off{opacity:.5}
 .x-tool-main{display:flex;flex-direction:column;gap:8px;background:none;border:0;padding:0;color:inherit;font:inherit;text-align:start;cursor:pointer;flex:1;width:100%}
-.x-tool-main b{font-size:14px;font-weight:600;margin-top:4px}
-.x-tool-main small{font-size:12px;opacity:.6;line-height:1.4}
+.x-tool-main b{font-size:13px;font-weight:600;margin-top:2px;padding-right:24px}
+.x-tool-main small{font-size:11px;opacity:.58;line-height:1.35}
 .x-tool .sw{position:absolute;top:12px;right:12px}
 .x-feat{margin-bottom:6px}
 
@@ -995,18 +995,23 @@ VIEWS.home = function(){
 };
 
 VIEWS.ext = function(){
-  const feat = EXT.find(function(e){ return e.id==="tryon"; });
-  const rest = EXT.filter(function(e){ return e.id!=="tryon"; });
+  const groups = [
+    {title:"Create & media",desc:"Images, photos and voice",ids:["img","tryon","voice"]},
+    {title:"Writing & learning",desc:"Work with words and ideas",ids:["tr","sum","rw","mail","grammar","ex","plan","brain","interview","code"]},
+    {title:"Search & utilities",desc:"Find information and get things done",ids:["wiki","song","qr","ta","rem","wx","recipe"]},
+    {title:"Wellbeing",desc:"Small daily check-ins",ids:["mood"]}
+  ];
   const card = function(e){
     const on = !!S.ext[e.id];
     const body = '<span class="x-ic" style="color:'+e.c+'">'+I(e.i)+'</span><b>'+e.n+'</b><small>'+e.d+'</small>';
     const main = e.p ? '<button class="x-tool-main" data-a="tool" data-v="'+e.id+'"'+(on?'':' disabled')+'>'+body+'</button>' : '<div class="x-tool-main">'+body+'</div>';
-    return '<div class="x-tool'+(on?'':' off')+'">'+main+'<button class="sw" role="switch" aria-checked="'+on+'" aria-label="'+e.n+'" data-a="ext" data-v="'+e.id+'"></button></div>';
+    return '<div class="x-tool'+(on?'':' off')+'">'+main+'<button class="sw" role="switch" aria-checked="'+on+'" aria-label="Enable '+e.n+'" data-a="ext" data-v="'+e.id+'"></button></div>';
   };
-  return '<div class="x-kick">Studio</div><div class="x-title">Tools</div>'
-    +(feat ? '<div class="x-card x-feat"><div class="x-kick">Featured</div><div class="x-ctitle">'+feat.n+'</div><div class="x-meta">'+feat.d+'</div><div class="x-btns"><button class="x-btn pri" data-a="tool" data-v="tryon"'+(S.ext.tryon?'':' disabled')+'>Start</button></div></div>' : '')
-    +'<div class="x-sec"><h2>All tools</h2><span>Toggle to show</span></div>'
-    +'<div class="x-tools">'+rest.map(card).join("")+'</div>';
+  const sections = groups.map(function(g){
+    const items = g.ids.map(function(id){ return EXT.find(function(e){return e.id===id;}); }).filter(Boolean);
+    return '<section class="x-tool-group"><div class="x-sec"><div><h2>'+g.title+'</h2><small>'+g.desc+'</small></div><span>'+items.length+'</span></div><div class="x-tools">'+items.map(card).join("")+'</div></section>';
+  }).join("");
+  return '<div class="x-kick">Studio</div><div class="x-title">Tools</div><p class="x-sub">Everything you need, neatly organized.</p>'+sections;
 };
 
 VIEWS.chats = function(){
