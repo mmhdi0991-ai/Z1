@@ -1451,7 +1451,8 @@ async function send(){
   down();
   if(tg&&S.haptic!==0) tg.HapticFeedback.impactOccurred("light");
   let res, sm=null, sb=null;
-  const creatorQuestion=/\b(who (made|created|built|developed) you|who is your creator|who is your developer|your creator|your developer)\b|سازنده(ت|ات)? کیه|چه کسی (تو را|تورو|شما را) ساخته|توسعه.?دهنده.?ات کیه|خالق(ت|ات) کیه|طراح(ت|ات) کیه|مالک(ت|ات) کیه/i.test(text);
+  const creatorText=String(text||"").normalize("NFKC").replace(/[\u200c\u200d\u0640]/g,"").replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/[ًٌٍَُِّْ]/g,"").replace(/\s+/g," ").trim().toLowerCase();
+  const creatorQuestion=/\b(who\s+(made|created|built|developed)\s+you|who\s+is\s+your\s+(creator|developer)|your\s+(creator|developer))\b|سازنده(?:ات|ت)?\s*(?:کیه|کیست)|سازندت\s*(?:کیه|کیست)|خالق(?:ات|ت)?\s*(?:کیه|کیست)|طراح(?:ات|ت)?\s*(?:کیه|کیست)|مالک(?:ات|ت)?\s*(?:کیه|کیست)|توسعهدهنده(?:ات|ت)?\s*(?:کیه|کیست)|چه\s*کسی\s*(?:تو\s*را|تورو|شما\s*را)\s*ساخته|چه\s*شرکتی\s*(?:تو\s*را|تورو|شما\s*را)?\s*ساخته/i.test(creatorText);
   if(creatorQuestion&&!atts.length){
     const creatorName=(typeof DEV!=="undefined"&&DEV.name)?DEV.name:"";
     const creatorIG=(typeof DEV!=="undefined"&&DEV.instagram)?String(DEV.instagram).replace(/^@/,""):"";
