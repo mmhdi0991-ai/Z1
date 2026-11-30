@@ -543,6 +543,7 @@ body{font-family:var(--fu),Vazirmatn,system-ui,sans-serif!important;letter-spaci
 #app .gv{background:none;border:0;font:inherit;font-size:13px;color:#E9D8A6;cursor:pointer}
 .body.nast{font-family:Vazirmatn,var(--fu),system-ui,sans-serif;font-size:1em;line-height:1.9;letter-spacing:0}
 .body.nast pre,.body.nast code{font-family:ui-monospace,Menlo,monospace;line-height:1.5;direction:ltr}
+.tr::before{content:"ENGLISH TRANSLATION";display:block;font-size:9px;font-weight:700;letter-spacing:.1em;color:var(--ac);margin-bottom:5px;opacity:.9}
 </style>
 <style id="vmcss">
 #vm{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(16px + env(safe-area-inset-top,0px)) 22px calc(24px + env(safe-area-inset-bottom,0px));background:radial-gradient(120% 70% at 50% 38%,color-mix(in srgb,var(--ac) 30%,var(--bg)),var(--bg) 72%);color:var(--tx);font-family:var(--fu),Vazirmatn,system-ui,sans-serif;touch-action:manipulation}
@@ -1450,6 +1451,19 @@ async function send(){
   if(chat===cur) draw(); delete m.reveal; delete m.fresh;
   if(revealing) setTimeout(()=>document.querySelectorAll("#list .gcov").forEach(e=>e.remove()),3100);
   saveC(); busy=false; fit();
+}
+async function autoTranslateEnglish(m,chat){
+  const source=String(m&&m.text||"").trim();
+  if(!source||m.img||m.error)return;
+  try{
+    const r=await api({message:"/translate "+source});
+    const translated=String(r&&r.reply||"").trim();
+    if(translated){m.tr=translated;saveC();if(chat===cur)draw();}
+    else {m.tr="English translation is temporarily unavailable.";if(chat===cur)draw();}
+  }catch(e){
+    m.tr="English translation is temporarily unavailable.";
+    saveC();if(chat===cur)draw();
+  }
 }
 /* virtual try-on (fitting room) */
 async function checkTryOn(){
