@@ -7,40 +7,37 @@ const $=id=>document.getElementById(id);
 let stream=null,mesh=null,active=false,busy=false,closedAt=0,lastAlert=0,timer=null,audio=null;
 const style=document.createElement('style');
 style.textContent=`
-#zyrx-driver-modal{position:fixed;inset:0;z-index:10050;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(3,7,18,.82);backdrop-filter:blur(20px)}
+#zyrx-driver-modal{position:fixed;inset:0;z-index:10050;display:none;align-items:center;justify-content:center;padding:12px;background:rgba(5,8,15,.78);backdrop-filter:blur(12px)}
 #zyrx-driver-modal.open{display:flex}
-#zyrx-driver-panel{width:min(100%,480px);max-height:min(92dvh,850px);overflow:auto;padding:20px;border:1px solid rgba(255,255,255,.1);border-radius:28px;background:linear-gradient(155deg,#17223a 0%,#0d1426 72%);color:#f5f7ff;box-shadow:0 28px 90px #0009;font-family:inherit}
+#zyrx-driver-panel{width:min(100%,440px);max-height:92dvh;overflow:auto;padding:18px;border:1px solid rgba(255,255,255,.09);border-radius:22px;background:#111722;color:#edf1f8;box-shadow:0 20px 60px #0008;font-family:inherit}
 #zyrx-driver-panel *{box-sizing:border-box}
-#zyrx-driver-panel .zd-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
-#zyrx-driver-panel .zd-brand{display:flex;align-items:center;gap:10px}
-#zyrx-driver-panel .zd-mark{width:42px;height:42px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(145deg,#8b72ff33,#55d6c233);color:#b6a8ff;font-size:21px}
-#zyrx-driver-panel .zd-kicker{font-size:10px;letter-spacing:1.6px;text-transform:uppercase;color:#9daaca}
-#zyrx-driver-panel h2{font-size:20px;line-height:1.2;margin:3px 0 0;font-weight:700}
-#zyrx-driver-panel .zd-close{width:36px;height:36px;border-radius:12px;background:#ffffff0b;border:1px solid #ffffff15;color:#dce4ff;font-size:18px}
-#zyrx-driver-panel .zd-intro{font-size:13px;line-height:1.6;color:#aab6d1;margin:0 0 16px}
-#zyrx-driver-panel .zd-camera{position:relative;overflow:hidden;border-radius:20px;background:radial-gradient(ellipse at 50% 40%,#202e4c,#080d19 78%);border:1px solid #ffffff12}
-#zyrx-driver-panel video{display:block;width:100%;aspect-ratio:4/3;max-height:300px;object-fit:cover;transform:scaleX(-1)}
-#zyrx-driver-panel .zd-placeholder{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#8795b6;font-size:12px;pointer-events:none}
-#zyrx-driver-panel .zd-camera-icon{width:54px;height:54px;display:grid;place-items:center;border-radius:18px;background:#ffffff0b;border:1px solid #ffffff16;font-size:25px}
-#zyrx-driver-panel .zd-live{position:absolute;top:12px;left:12px;display:flex;align-items:center;gap:6px;padding:6px 9px;border-radius:30px;background:#080d19b8;color:#dce5fa;font-size:10px;letter-spacing:.7px;text-transform:uppercase}
-#zyrx-driver-panel .zd-dot{width:7px;height:7px;border-radius:50%;background:#7f8ba5}
-#zyrx-driver-panel .zd-dot.on{background:#45d6a1;box-shadow:0 0 10px #45d6a1}
-#zyrx-driver-panel .zd-status{display:flex;align-items:center;gap:10px;margin:14px 0;padding:13px 14px;border:1px solid #ffffff12;border-radius:15px;background:#ffffff08;color:#cbd5e8;font-size:12px;line-height:1.45}
-#zyrx-driver-panel .zd-status-icon{width:30px;height:30px;flex:0 0 30px;display:grid;place-items:center;border-radius:10px;background:#ffffff0c;font-size:15px}
-#zyrx-driver-panel .zd-status.warn{border-color:#f5b94255;background:#f5b94212;color:#ffd782}
-#zyrx-driver-panel .zd-status.good{border-color:#42d6a055;background:#42d6a012;color:#9aefd0}
-#zyrx-driver-panel .zd-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-#zyrx-driver-panel button{font:inherit;cursor:pointer;transition:transform .16s ease,opacity .16s ease}
-#zyrx-driver-panel button:active{transform:scale(.98)}
-#zyrx-driver-panel button:disabled{opacity:.42;cursor:not-allowed}
-#zyrx-driver-panel .zd-action{min-height:46px;border-radius:14px;border:1px solid #ffffff1a;background:#ffffff08;color:#e6ebf7;font-size:13px;font-weight:650}
-#zyrx-driver-panel .zd-action.primary{border:0;background:linear-gradient(105deg,#8268f7,#5c8ff4);color:white;box-shadow:0 8px 22px #6d69ef35}
-#zyrx-driver-panel .zd-note{display:flex;gap:10px;margin-top:16px;padding:12px;border-radius:14px;background:#f5b9420d;border:1px solid #f5b94224;color:#c9c4b5;font-size:10px;line-height:1.6}
-#zyrx-driver-panel .zd-note b{color:#f3d28b}
+#zyrx-driver-panel .zd-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+#zyrx-driver-panel h2{font-size:19px;line-height:1.25;margin:0;font-weight:650;letter-spacing:-.3px}
+#zyrx-driver-panel .zd-close{width:34px;height:34px;border-radius:11px;background:#ffffff08;border:1px solid #ffffff12;color:#dce4f2;font-size:19px}
+#zyrx-driver-panel .zd-intro{font-size:12px;line-height:1.5;color:#98a4b8;margin:0 0 14px}
+#zyrx-driver-panel .zd-camera{position:relative;overflow:hidden;border-radius:16px;background:#090e16;border:1px solid #ffffff12}
+#zyrx-driver-panel video{display:block;width:100%;aspect-ratio:4/3;max-height:270px;object-fit:cover;transform:scaleX(-1)}
+#zyrx-driver-panel .zd-placeholder{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#8591a5;font-size:12px;pointer-events:none}
+#zyrx-driver-panel .zd-camera-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:#ffffff08;border:1px solid #ffffff12;font-size:21px}
+#zyrx-driver-panel .zd-live{position:absolute;top:10px;left:10px;display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:20px;background:#080d19c9;color:#dce5fa;font-size:10px}
+#zyrx-driver-panel .zd-dot{width:6px;height:6px;border-radius:50%;background:#7f8ba5}
+#zyrx-driver-panel .zd-dot.on{background:#45d6a1;box-shadow:0 0 8px #45d6a1}
+#zyrx-driver-panel .zd-status{display:flex;align-items:center;gap:9px;margin:12px 0;padding:11px 12px;border:1px solid #ffffff10;border-radius:13px;background:#ffffff06;color:#cbd5e8;font-size:12px;line-height:1.45}
+#zyrx-driver-panel .zd-status-icon{width:25px;height:25px;flex:0 0 25px;display:grid;place-items:center;border-radius:8px;background:#ffffff09;font-size:13px}
+#zyrx-driver-panel .zd-status.warn{border-color:#e8b34b44;background:#e8b34b0d;color:#f0d18c}
+#zyrx-driver-panel .zd-status.good{border-color:#42d6a044;background:#42d6a00d;color:#9aefd0}
+#zyrx-driver-panel .zd-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#zyrx-driver-panel button{font:inherit;cursor:pointer;transition:opacity .15s ease}
+#zyrx-driver-panel button:active{opacity:.8}
+#zyrx-driver-panel button:disabled{opacity:.4;cursor:not-allowed}
+#zyrx-driver-panel .zd-action{min-height:43px;border-radius:12px;border:1px solid #ffffff18;background:#ffffff08;color:#e6ebf7;font-size:12px;font-weight:600}
+#zyrx-driver-panel .zd-action.primary{border:1px solid #8b9cf2;background:#7185e8;color:white}
+#zyrx-driver-panel .zd-note{margin-top:13px;padding:10px 11px;border-radius:12px;background:#ffffff05;color:#9ba6b8;font-size:10px;line-height:1.55}
+#zyrx-driver-panel .zd-note b{color:#d7c18e;font-weight:600}
 #zyrx-driver-nav{min-width:0!important;max-width:none!important;gap:1px!important}
-#zyrx-driver-nav i{font-style:normal;font-size:19px;line-height:1.15}
+#zyrx-driver-nav i{font-style:normal;font-size:18px;line-height:1.15}
 #zyrx-driver-nav span{font-size:.72rem;line-height:1.1}
-@media(max-width:380px){#zyrx-driver-panel{padding:15px;border-radius:23px}#zyrx-driver-panel h2{font-size:18px}#zyrx-driver-panel .zd-intro{font-size:12px}}
+@media(max-width:380px){#zyrx-driver-panel{padding:14px;border-radius:18px}#zyrx-driver-panel h2{font-size:18px}}
 `;
 document.head.appendChild(style);
 const modal=document.createElement('div');
@@ -48,22 +45,23 @@ modal.id='zyrx-driver-modal';
 modal.innerHTML=`
 <section id="zyrx-driver-panel" role="dialog" aria-modal="true" aria-labelledby="zd-title">
  <div class="zd-top">
-  <div class="zd-brand"><div class="zd-mark" aria-hidden="true">◉</div><div><div class="zd-kicker">ZYRXAI · SMART TOOLS</div><h2 id="zd-title">Driver awareness</h2></div></div>
+  <h2 id="zd-title">Driver awareness</h2>
   <button class="zd-close" id="zd-close" aria-label="Close">×</button>
  </div>
- <p class="zd-intro">Experimental camera-based eye-closure monitoring, processed directly on this device.</p>
+ <p class="zd-intro">On-device eye-closure demo</p>
  <div class="zd-camera">
   <video id="zd-video" playsinline muted></video>
-  <div class="zd-placeholder" id="zd-placeholder"><div class="zd-camera-icon">⌁</div><span>Camera preview will appear here</span></div>
+  <div class="zd-placeholder" id="zd-placeholder"><div class="zd-camera-icon">◉</div><span>Camera preview</span></div>
   <div class="zd-live"><i class="zd-dot" id="zd-dot"></i><span id="zd-live-text">Camera off</span></div>
  </div>
- <div id="zd-status" class="zd-status"><span class="zd-status-icon">◌</span><span id="zd-status-text">Ready when parked. Camera is currently off.</span></div>
+ <div id="zd-status" class="zd-status"><span class="zd-status-icon">•</span><span id="zd-status-text">Ready when parked. Camera is off.</span></div>
  <div class="zd-actions">
   <button id="zd-start" class="zd-action primary">Start demo</button>
-  <button id="zd-stop" class="zd-action" disabled>Stop monitoring</button>
+  <button id="zd-stop" class="zd-action" disabled>Stop</button>
  </div>
- <div class="zd-note"><span>ⓘ</span><span><b>Safety notice</b> — Test only while safely parked. This experimental feature is not a certified driver-monitoring system and can miss drowsiness or give false alerts. Never interact with the phone while driving. If sleepy, stop somewhere safe and rest.</span></div>
+ <div class="zd-note"><b>Safety:</b> Experimental feature only. Test while safely parked; it is not a certified safety system. Never use or interact with the phone while driving. If sleepy, stop safely and rest.</div>
 </section>`;
+
 document.body.appendChild(modal);
 function status(message,kind){const box=$('zd-status');box.className='zd-status '+(kind||'');box.querySelector('.zd-status-icon').textContent=kind==='warn'?'!':kind==='good'?'✓':'◌';$('zd-status-text').textContent=message;}
 function setLive(on){$('zd-dot').classList.toggle('on',!!on);$('zd-live-text').textContent=on?'Demo active':'Camera off';$('zd-placeholder').style.display=stream?'none':'flex';}
