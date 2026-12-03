@@ -2571,8 +2571,8 @@ vmic.onclick=toggleMic;
  ];
  const extras={
   xau:{name:"Global Gold",symbol:"XAU / USD",url:"https://www.tradingview.com/symbols/XAUUSD/",source:"TradingView"},
-  usd:{name:"US Dollar · Iran",symbol:"USD / IRR",url:"https://www.tgju.org/profile/price_dollar_rl",source:"TGJU"},
-  gold18:{name:"Iran 18K Gold",symbol:"18K Gold",url:"https://www.tgju.org/profile/geram18",source:"TGJU"}
+  usd:{name:"US Dollar · Iran",symbol:"USD / IRR",symbolId:"USD_IRR_FREE",url:"https://www.tgju.org/profile/price_dollar_rl",source:"TGJU"},
+  gold18:{name:"Iran 18K Gold",symbol:"18K Gold",symbolId:"GOLD_18K_IRR",url:"https://www.tgju.org/profile/geram18",source:"TGJU"}
  };
  const assets={};coins.forEach(x=>assets[x[0]]={name:x[1],symbol:x[2].replace("USDT"," / USDT"),pair:x[2],icon:x[3],url:"https://www.binance.com/en/trade/"+x[2],source:"Binance public market API"});Object.assign(assets,extras);
  const M={asset:"btc",data:{},loading:false,error:"",interval:"1h",updated:null};
@@ -2594,9 +2594,9 @@ vmic.onclick=toggleMic;
     M.data[id]={price:+t.lastPrice,change:+t.priceChangePercent,high:+t.highPrice,low:+t.lowPrice,volume:+t.quoteVolume,close:k.map(x=>+x[4]),candleVolume:k.map(x=>+x[5]),updated:Date.now(),source:"Binance",unit:"USD"};
    }else{
     const base="https://raw.githubusercontent.com/hidevs/tabloo/main/data/";
-    const pair=await Promise.all([fetch(base+"popular.json",{cache:"no-store"}),fetch(base+"history/"+a.symbol+".json",{cache:"no-store"})]);
+    const pair=await Promise.all([fetch(base+"popular.json",{cache:"no-store"}),fetch(base+"history/"+a.symbolId+".json",{cache:"no-store"})]);
     if(!pair[0].ok||!pair[1].ok)throw new Error("دادهٔ بازار داخلی در دسترس نیست.");
-    const pj=await pair[0].json(),hj=await pair[1].json(),q=(pj.data||[]).find(x=>x.symbol===a.symbol),rows=hj.data||[];
+    const pj=await pair[0].json(),hj=await pair[1].json(),q=(pj.data||[]).find(x=>x.symbol===a.symbolId),rows=hj.data||[];
     if(!q||!Number.isFinite(+q.price)||q.stale)throw new Error("قیمت این دارایی قدیمی یا نامعتبر است؛ برای جلوگیری از نمایش عدد اشتباه، تحلیل متوقف شد.");
     const valid=rows.filter(x=>Number.isFinite(+x.close)&&+x.close>0);
     if(valid.length<55)throw new Error("تاریخچهٔ کافی برای محاسبهٔ شاخص‌ها وجود ندارد.");
