@@ -6,7 +6,7 @@ window.__zyrxDriverAwareness=true;
 const $=id=>document.getElementById(id);
 let stream=null,mesh=null,active=false,busy=false,closedAt=0,lastAlert=0,timer=null,audio=null;
 const style=document.createElement('style');
-style.textContent=\`
+style.textContent=`
 #zyrx-driver-modal{position:fixed;inset:0;z-index:10050;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(3,7,18,.82);backdrop-filter:blur(20px)}
 #zyrx-driver-modal.open{display:flex}
 #zyrx-driver-panel{width:min(100%,480px);max-height:min(92dvh,850px);overflow:auto;padding:20px;border:1px solid rgba(255,255,255,.1);border-radius:28px;background:linear-gradient(155deg,#17223a 0%,#0d1426 72%);color:#f5f7ff;box-shadow:0 28px 90px #0009;font-family:inherit}
@@ -41,11 +41,11 @@ style.textContent=\`
 #zyrx-driver-nav i{font-style:normal;font-size:19px;line-height:1.15}
 #zyrx-driver-nav span{font-size:.72rem;line-height:1.1}
 @media(max-width:380px){#zyrx-driver-panel{padding:15px;border-radius:23px}#zyrx-driver-panel h2{font-size:18px}#zyrx-driver-panel .zd-intro{font-size:12px}}
-\`;
+`;
 document.head.appendChild(style);
 const modal=document.createElement('div');
 modal.id='zyrx-driver-modal';
-modal.innerHTML=\`
+modal.innerHTML=`
 <section id="zyrx-driver-panel" role="dialog" aria-modal="true" aria-labelledby="zd-title">
  <div class="zd-top">
   <div class="zd-brand"><div class="zd-mark" aria-hidden="true">◉</div><div><div class="zd-kicker">ZYRXAI · SMART TOOLS</div><h2 id="zd-title">Driver awareness</h2></div></div>
@@ -63,7 +63,7 @@ modal.innerHTML=\`
   <button id="zd-stop" class="zd-action" disabled>Stop monitoring</button>
  </div>
  <div class="zd-note"><span>ⓘ</span><span><b>Safety notice</b> — Test only while safely parked. This experimental feature is not a certified driver-monitoring system and can miss drowsiness or give false alerts. Never interact with the phone while driving. If sleepy, stop somewhere safe and rest.</span></div>
-</section>\`;
+</section>`;
 document.body.appendChild(modal);
 function status(message,kind){const box=$('zd-status');box.className='zd-status '+(kind||'');box.querySelector('.zd-status-icon').textContent=kind==='warn'?'!':kind==='good'?'✓':'◌';$('zd-status-text').textContent=message;}
 function setLive(on){$('zd-dot').classList.toggle('on',!!on);$('zd-live-text').textContent=on?'Demo active':'Camera off';$('zd-placeholder').style.display=stream?'none':'flex';}
