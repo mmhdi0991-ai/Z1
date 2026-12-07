@@ -1462,7 +1462,7 @@ async function send(){
   const role=(typeof window.__persPrefix==="function")?window.__persPrefix(typeof cur!=="undefined"&&cur?cur.persona:""):"";
   const canStream=!atts.length&&!isImg;
   const onD=acc=>{ if(!sm){ loader(false); sm=ph||{role:"assistant",text:""}; if(!ph) chat.msgs.push(sm); if(chat===cur){ draw(); sb=document.querySelector("#list .a:last-child .body"); } } sm.text=acc; delete sm.wait; if(sb&&chat===cur){ sb.innerHTML=md(acc); down(); } };
-  try{ const _to=new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),40000)); res=await Promise.race([api({message:role+(q?'[Replying to: '+q+'] '+text:text),attachments:atts.map(({type,name,mime,data})=>({type,name,mime,data})),history:hist},canStream?onD:null),_to]); }
+  try{ const _to=new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),(atts.some(x=>x.type==="image")&&isImg)?120000:40000)); res=await Promise.race([api({message:role+(q?'[Replying to: '+q+'] '+text:text),tool:(atts.some(x=>x.type==="image")&&isImg)?"image_edit":undefined,attachments:atts.map(({type,name,mime,data})=>({type,name,mime,data})),history:hist},canStream?onD:null),_to]); }
   catch(e){ const why=(e&&e.message==='timeout')?'The server took too long to answer.':'Connection problem ('+((e&&e.message)||'error')+').'; res=(sm&&sm.text)?{reply:sm.text}:{reply:"Sorry, I couldn't get an answer. "+why+" Please try again."}; if(!(sm&&sm.text)) ph && (ph.error=!atts.length); }
   } // ZYRXAI_CREATOR_REPLY_V1
 
