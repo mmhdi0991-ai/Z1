@@ -1,13 +1,20 @@
-// ZYRXAI vision handler for Cloudflare Workers.
-// Integrate this helper into the existing /api/chat route AFTER its normal auth checks.
-// Required secret: OPENAI_API_KEY (Worker secret). Optional: VISION_MODEL.
+// ZYRXAI OpenAI vision + photo-edit handler for Cloudflare Workers.
+// Import into the existing authenticated /chat route. Never expose OPENAI_API_KEY to the browser.
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const MAX_IMAGES = 4;
+const ANALYSIS_MODEL = "gpt-6.2-astra";
+const EDIT_MODEL = "gpt-6.2-astra";
 const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
+const EDITABLE_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { "content-type": "application/json; charset=utf-8" }
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "access-control-allow-origin": "*",
+      "cache-control": "no-store"
+    }
   });
 }
 
@@ -24,48 +31,77 @@ function extractOutputText(payload) {
   return chunks.join("\n").trim();
 }
 
-/**
- * body format matches ZYRXAI's existing attachment shape:
- * { message: "What is in this picture?", attachments: [{type:"image", mime:"image/jpeg", data:"BASE64"}] }
- * Returns the same { reply } shape used by the current chat frontend.
- */
-export async function handleVisionMessage(body, env) {
-  if (!env?.OPENAI_API_KEY) {
-    return json({ reply: "Image analysis is not configured yet. Add the OPENAI_API_KEY Worker secret." }, 503);
+function extractGeneratedImage(payload) {
+  for (const item of payload.output || []) {
+    if (item.type === "image_generation_call" && typeof item.result === "string" && item.result) {
+      return item.result;
+    }
   }
+  return "";
+}
 
-  const images = (Array.isArray(body?.attachments) ? body.attachments : [])
+function isEditRequest(body) {
+  if (body?.tool === "image_edit" || body?.tool === "edit_image") return true;
+  const prompt = String(body?.message || "");
+  return /(edit|change|remove|replace|add|make|turn|convert|transform|fix|enhance|improve|retouch|recolor|background|ادیت|ویرایش|تغییر|عوض|حذف|پاک|اضافه|جایگزین|تبدیل|اصلاح|بهبود|پس.?زمینه|لباس|رنگ)/i.test(prompt);
+}
+
+function collectImages(body) {
+  return (Array.isArray(body?.attachments) ? body.attachments : [])
     .filter(item => item && item.type === "image" && typeof item.data === "string");
+}
 
-  if (!images.length) {
-    return json({ reply: "Please attach an image so I can analyze it." }, 400);
+function validateImages(images, editing) {
+  if (!images.length) return "Please attach an image so I can help.";
+  if (images.length > (editing ? 1 : MAX_IMAGES)) {
+    return editing
+      ? "For a photo edit, please attach one source image at a time."
+      : "Please send no more than 4 images at once.";
   }
-  if (images.length > 4) {
-    return json({ reply: "Please send no more than 4 images at once." }, 400);
+  for (const image of images) {
+    const mime = String(image.mime || "image/jpeg").toLowerCase();
+    if (!(editing ? EDITABLE_IMAGE_TYPES : ALLOWED_IMAGE_TYPES).has(mime)) {
+      return editing
+        ? "Photo editing supports JPG, PNG, and WEBP images."
+        : "Unsupported image format. Please use JPG, PNG, WEBP, or GIF.";
+    }
+    if (image.data.length > Math.ceil(MAX_IMAGE_BYTES * 4 / 3) + 16) {
+      return "Each image must be 5 MB or smaller after upload.";
+    }
+    if (!/^[A-Za-z0-9+/]+={0,2}$/.test(image.data)) {
+      return "The attached image data is invalid. Please attach it again.";
+    }
   }
+  return "";
+}
 
+async function callOpenAI(body, env, images, editing) {
   const content = [{
     type: "input_text",
-    text: String(body.message || "Describe this image and help me understand its contents.").slice(0, 8000)
+    text: String(body.message || (editing
+      ? "Edit this photo with a polished, natural result while preserving the original subject."
+      : "Describe this image and help me understand its contents.")).slice(0, 8000)
   }];
 
   for (const image of images) {
     const mime = String(image.mime || "image/jpeg").toLowerCase();
-    if (!ALLOWED_IMAGE_TYPES.has(mime)) {
-      return json({ reply: "Unsupported image format. Please use JPG, PNG, WEBP, or GIF." }, 415);
-    }
-    // Base64 is approximately 4/3 the decoded byte count.
-    if (image.data.length > Math.ceil(MAX_IMAGE_BYTES * 4 / 3) + 16) {
-      return json({ reply: "Each image must be 5 MB or smaller after upload." }, 413);
-    }
-    if (!/^[A-Za-z0-9+/]+={0,2}$/.test(image.data)) {
-      return json({ reply: "The attached image data is invalid. Please attach it again." }, 400);
-    }
     content.push({
       type: "input_image",
       image_url: `data:${mime};base64,${image.data}`,
-      detail: "auto"
+      detail: "high"
     });
+  }
+
+  const request = {
+    model: editing
+      ? (env.IMAGE_EDIT_MODEL || EDIT_MODEL)
+      : (env.VISION_MODEL || ANALYSIS_MODEL),
+    input: [{ role: "user", content }],
+    max_output_tokens: editing ? 1200 : 1600
+  };
+
+  if (editing) {
+    request.tools = [{ type: "image_generation" }];
   }
 
   let response;
@@ -76,32 +112,54 @@ export async function handleVisionMessage(body, env) {
         "authorization": `Bearer ${env.OPENAI_API_KEY}`,
         "content-type": "application/json"
       },
-      body: JSON.stringify({
-        model: env.VISION_MODEL || "gpt-4.1-mini",
-        input: [{
-          role: "user",
-          content
-        }],
-        max_output_tokens: 1200
-      })
+      body: JSON.stringify(request)
     });
   } catch {
-    return json({ reply: "The image analysis service could not be reached. Please try again." }, 502);
+    return json({ reply: "The image service could not be reached. Please try again." }, 502);
   }
 
   const result = await response.json().catch(() => ({}));
   if (!response.ok) {
-    // Do not expose provider response bodies or secrets to the client.
+    const message = response.status === 401 || response.status === 403
+      ? "The OpenAI API key or project permissions need to be checked."
+      : response.status === 429
+        ? "The OpenAI API quota or rate limit has been reached. Check API billing and limits."
+        : "The image service is temporarily unavailable. Please try again shortly.";
+    return json({ reply: message }, 502);
+  }
+
+  if (editing) {
+    const image = extractGeneratedImage(result);
+    if (!image) {
+      const reply = extractOutputText(result);
+      return json({ reply: reply || "The editor did not return an image. Please try again with a more specific instruction." }, 502);
+    }
     return json({
-      reply: response.status === 401 || response.status === 403
-        ? "The image analysis service credentials need to be checked."
-        : "Image analysis is temporarily unavailable. Please try again shortly."
-    }, 502);
+      reply: "Your edited photo is ready.",
+      image,
+      imageMime: "image/png"
+    });
   }
 
   const reply = extractOutputText(result);
-  if (!reply) {
-    return json({ reply: "I couldn't read a result from the image analysis service. Please try again." }, 502);
-  }
+  if (!reply) return json({ reply: "I couldn't read a result from the image analysis service. Please try again." }, 502);
   return json({ reply });
+}
+
+/**
+ * Existing frontend attachment format:
+ * { message, tool?, attachments:[{type:"image", mime, data}], history }
+ * Image edit response uses the frontend's existing {reply, image, imageMime} renderer.
+ */
+export async function handleVisionMessage(body, env) {
+  if (!env?.OPENAI_API_KEY) {
+    return json({ reply: "Image tools are not configured. Add OPENAI_API_KEY as a Cloudflare Worker Secret." }, 503);
+  }
+
+  const images = collectImages(body);
+  const editing = isEditRequest(body);
+  const validationError = validateImages(images, editing);
+  if (validationError) return json({ reply: validationError }, 400);
+
+  return callOpenAI(body, env, images, editing);
 }
