@@ -877,11 +877,11 @@ const saveC = () => { try{ localStorage.setItem("chats",JSON.stringify(chats.sli
 function makeChatTitle(c){
   if(!c||c.title&&String(c.title).trim()&&!/^untitled(?: conversation)?$/i.test(String(c.title).trim())) return c&&c.title||"";
   const first=(Array.isArray(c.msgs)?c.msgs:[]).find(m=>m&&m.role==="user"&&String(m.text||"").trim());
-  let t=first?String(first.text).replace(/https?:\\/\\/\\S+/g,"").replace(/\\s+/g," ").trim():"";
+  let t=first?String(first.text).replace(/https?:\/\/\S+/g,"").replace(/\s+/g," ").trim():"";
   if(!t&&first&&first.att&&first.att.length) t="Shared "+(first.att[0].type==="image"?"a photo":"an attachment");
   if(!t) return "";
-  t=t.split(/(?<=[.!?؟])\\s/)[0].replace(/^[/#@]+/,"").trim();
-  if(t.length>46) t=t.slice(0,45).replace(/\\s+\\S*$/,"")+"…";
+  t=t.split(/(?<=[.!?؟])\s/)[0].replace(/^[/#@]+/,"").trim();
+  if(t.length>46) t=t.slice(0,45).replace(/\s+\S*$/,"")+"…";
   return t||"New chat";
 }
 chats.forEach(c=>{ if(c&&(!c.title||/^untitled(?: conversation)?$/i.test(String(c.title).trim()))){ const t=makeChatTitle(c); if(t)c.title=t; } });
