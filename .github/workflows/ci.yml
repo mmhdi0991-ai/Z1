@@ -53,6 +53,8 @@ jobs:
           }
           console.log('PWA manifest and required files are valid.');
           NODE
+      - name: Run vision handler tests
+        run: node --experimental-default-type=module --test worker/vision.test.mjs
       - name: Check JavaScript syntax
         run: |
           for file in sw.js driver-awareness.js worker/vision.js; do
