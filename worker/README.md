@@ -9,9 +9,12 @@ In Cloudflare Dashboard → Workers & Pages → select `zyrxai` → Settings →
 - Name: `OPENAI_API_KEY`
 - Value: the API key created in the OpenAI Platform
 
-Optional non-secret model overrides:
-- `VISION_MODEL` (default: `gpt-6.2-astra`)
-- `IMAGE_EDIT_MODEL` (default: `gpt-6.2-astra`)
+Required non-secret model configuration (choose a model enabled for your API project):
+- `VISION_MODEL` — required for image analysis.
+- `IMAGE_EDIT_MODEL` — required for photo editing.
+- `IMAGE_EDIT_ENABLED=true` — explicit opt-in before photo-edit requests are accepted. Editing is disabled by default.
+
+The helper has no premium model default and will not select a model or incur provider usage until the corresponding setting is configured. The parent Worker remains responsible for authentication, CORS, and rate limiting.
 
 Never put the key in `index.html`, GitHub, a public variable, or a client-side environment file. Cloudflare secrets are encrypted and available to the Worker through `env`. See [Cloudflare Secrets documentation](https://developers.cloudflare.com/workers/configuration/secrets/).
 
