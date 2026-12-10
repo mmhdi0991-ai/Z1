@@ -1,0 +1,64 @@
+name: Z1 PWA validation
+
+on:
+  pull_request:
+    branches: [main, master]
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: z1-pwa-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate PWA files and JavaScript syntax
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v5
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Validate required files and web manifest
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+
+          const required = ['index.html', 'manifest.webmanifest', 'sw.js'];
+          for (const file of required) {
+            if (!fs.existsSync(file)) throw new Error(`Required file missing: ${file}`);
+          }
+
+          const manifest = JSON.parse(fs.readFileSync('manifest.webmanifest', 'utf8'));
+          for (const field of ['name', 'short_name', 'start_url', 'scope', 'display', 'icons']) {
+            if (!(field in manifest)) throw new Error(`Manifest field missing: ${field}`);
+          }
+          if (!Array.isArray(manifest.icons) || manifest.icons.length === 0) {
+            throw new Error('Manifest must declare at least one app icon.');
+          }
+          for (const icon of manifest.icons) {
+            if (!icon.src || !icon.sizes || !icon.type) {
+              throw new Error('Each manifest icon needs src, sizes, and type.');
+            }
+            if (!fs.existsSync(icon.src)) {
+              throw new Error(`Manifest icon file missing: ${icon.src}`);
+            }
+          }
+          console.log('PWA manifest and required files are valid.');
+          NODE
+      - name: Run vision handler tests
+        run: node --experimental-default-type=module --test worker/vision.test.mjs
+      - name: Check JavaScript syntax
+        run: |
+          for file in sw.js driver-awareness.js worker/vision.js; do
+            if [ -f "$file" ]; then
+              node --input-type=module --check < "$file"
+            fi
+          done

@@ -1,20 +1,22 @@
-// ZYRXAI vision handler for Cloudflare Workers.
-// Integrate this helper into the existing /api/chat route AFTER its normal auth checks.
-// Required secret: OPENAI_API_KEY (Worker secret). Optional: VISION_MODEL.
+// ZYRXAI OpenAI vision and opt-in photo-edit handler for Cloudflare Workers.
+// Import only inside the existing authenticated chat route. The parent Worker owns CORS.
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const MAX_IMAGES = 4;
 const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
+const EDITABLE_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { "content-type": "application/json; charset=utf-8" }
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store"
+    }
   });
 }
 
 function extractOutputText(payload) {
-  if (typeof payload.output_text === "string" && payload.output_text.trim()) {
-    return payload.output_text.trim();
-  }
+  if (typeof payload.output_text === "string" && payload.output_text.trim()) return payload.output_text.trim();
   const chunks = [];
   for (const item of payload.output || []) {
     for (const part of item.content || []) {
@@ -24,84 +26,100 @@ function extractOutputText(payload) {
   return chunks.join("\n").trim();
 }
 
-/**
- * body format matches ZYRXAI's existing attachment shape:
- * { message: "What is in this picture?", attachments: [{type:"image", mime:"image/jpeg", data:"BASE64"}] }
- * Returns the same { reply } shape used by the current chat frontend.
- */
-export async function handleVisionMessage(body, env) {
-  if (!env?.OPENAI_API_KEY) {
-    return json({ reply: "Image analysis is not configured yet. Add the OPENAI_API_KEY Worker secret." }, 503);
+function extractGeneratedImage(payload) {
+  for (const item of payload.output || []) {
+    if (item.type === "image_generation_call" && typeof item.result === "string" && item.result) return item.result;
   }
+  return "";
+}
 
-  const images = (Array.isArray(body?.attachments) ? body.attachments : [])
+function collectImages(body) {
+  return (Array.isArray(body?.attachments) ? body.attachments : [])
     .filter(item => item && item.type === "image" && typeof item.data === "string");
+}
 
-  if (!images.length) {
-    return json({ reply: "Please attach an image so I can analyze it." }, 400);
+function validateImages(images, editing) {
+  if (!images.length) return "Please attach an image so I can help.";
+  if (images.length > (editing ? 1 : MAX_IMAGES)) {
+    return editing ? "For a photo edit, please attach one source image at a time." : "Please send no more than 4 images at once.";
   }
-  if (images.length > 4) {
-    return json({ reply: "Please send no more than 4 images at once." }, 400);
+  for (const image of images) {
+    const mime = String(image.mime || "image/jpeg").toLowerCase();
+    if (!(editing ? EDITABLE_IMAGE_TYPES : ALLOWED_IMAGE_TYPES).has(mime)) {
+      return editing ? "Photo editing supports JPG, PNG, and WEBP images." : "Unsupported image format. Please use JPG, PNG, WEBP, or GIF.";
+    }
+    if (image.data.length > Math.ceil(MAX_IMAGE_BYTES * 4 / 3) + 16) return "Each image must be 5 MB or smaller after upload.";
+    if (!/^[A-Za-z0-9+/]+={0,2}$/.test(image.data)) return "The attached image data is invalid. Please attach it again.";
   }
+  return "";
+}
+
+async function callOpenAI(body, env, images, editing) {
+  const model = editing ? env.IMAGE_EDIT_MODEL : env.VISION_MODEL;
+  if (!model) return json({ reply: editing ? "Photo editing is not configured." : "Image analysis is not configured." }, 503);
 
   const content = [{
     type: "input_text",
-    text: String(body.message || "Describe this image and help me understand its contents.").slice(0, 8000)
+    text: String(body.message || (editing
+      ? "Edit this photo with a polished, natural result while preserving the original subject."
+      : "Describe this image and help me understand its contents.")).slice(0, 8000)
   }];
-
   for (const image of images) {
     const mime = String(image.mime || "image/jpeg").toLowerCase();
-    if (!ALLOWED_IMAGE_TYPES.has(mime)) {
-      return json({ reply: "Unsupported image format. Please use JPG, PNG, WEBP, or GIF." }, 415);
-    }
-    // Base64 is approximately 4/3 the decoded byte count.
-    if (image.data.length > Math.ceil(MAX_IMAGE_BYTES * 4 / 3) + 16) {
-      return json({ reply: "Each image must be 5 MB or smaller after upload." }, 413);
-    }
-    if (!/^[A-Za-z0-9+/]+={0,2}$/.test(image.data)) {
-      return json({ reply: "The attached image data is invalid. Please attach it again." }, 400);
-    }
-    content.push({
-      type: "input_image",
-      image_url: `data:${mime};base64,${image.data}`,
-      detail: "auto"
-    });
+    content.push({ type: "input_image", image_url: `data:${mime};base64,${image.data}`, detail: "high" });
   }
+
+  const request = {
+    model,
+    input: [{ role: "user", content }],
+    max_output_tokens: editing ? 1200 : 1600
+  };
+  if (editing) request.tools = [{ type: "image_generation" }];
 
   let response;
   try {
     response = await fetch("https://api.openai.com/v1/responses", {
       method: "POST",
-      headers: {
-        "authorization": `Bearer ${env.OPENAI_API_KEY}`,
-        "content-type": "application/json"
-      },
-      body: JSON.stringify({
-        model: env.VISION_MODEL || "gpt-4.1-mini",
-        input: [{
-          role: "user",
-          content
-        }],
-        max_output_tokens: 1200
-      })
+      headers: { authorization: `Bearer ${env.OPENAI_API_KEY}`, "content-type": "application/json" },
+      body: JSON.stringify(request)
     });
   } catch {
-    return json({ reply: "The image analysis service could not be reached. Please try again." }, 502);
+    return json({ reply: "The image service could not be reached. Please try again." }, 502);
   }
 
   const result = await response.json().catch(() => ({}));
   if (!response.ok) {
-    // Do not expose provider response bodies or secrets to the client.
-    return json({
-      reply: response.status === 401 || response.status === 403
-        ? "The image analysis service credentials need to be checked."
-        : "Image analysis is temporarily unavailable. Please try again shortly."
-    }, 502);
+    const message = response.status === 401 || response.status === 403
+      ? "The OpenAI API key or project permissions need to be checked."
+      : response.status === 429
+        ? "The OpenAI API quota or rate limit has been reached. Check API billing and limits."
+        : "The image service is temporarily unavailable. Please try again shortly.";
+    return json({ reply: message }, 502);
   }
 
-  const reply = extractOutputText(result);
-  if (!reply) {
-    return json({ reply: "I couldn't read a result from the image analysis service. Please try again." }, 502);
+  if (editing) {
+    const image = extractGeneratedImage(result);
+    if (!image) return json({ reply: extractOutputText(result) || "The editor did not return an image. Please try again." }, 502);
+    return json({ reply: "Your edited photo is ready.", image, imageMime: "image/png" });
   }
-  return json({ reply });
+  const reply = extractOutputText(result);
+  return reply ? json({ reply }) : json({ reply: "I couldn't read a result from the image analysis service. Please try again." }, 502);
+}
+
+/**
+ * Input: { message, tool?, attachments:[{type:"image", mime, data}] }
+ * Photo editing requires both tool:"image_edit" and IMAGE_EDIT_ENABLED="true".
+ * This helper deliberately does not set CORS headers; the authenticated parent Worker owns that policy.
+ */
+export async function handleVisionMessage(body, env) {
+  if (!env?.OPENAI_API_KEY) return json({ reply: "Image tools are not configured. Add OPENAI_API_KEY as a Worker Secret." }, 503);
+
+  const editing = body?.tool === "image_edit";
+  if (editing && env.IMAGE_EDIT_ENABLED !== "true") {
+    return json({ reply: "Photo editing is disabled for this Worker." }, 403);
+  }
+  const images = collectImages(body);
+  const validationError = validateImages(images, editing);
+  if (validationError) return json({ reply: validationError }, 400);
+  return callOpenAI(body, env, images, editing);
 }
