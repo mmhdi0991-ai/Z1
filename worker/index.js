@@ -74,7 +74,7 @@ async function aiChat(env, messages, maxTokens=1200) {
     try {
       const r=await fetch("https://api.openai.com/v1/responses",{
         method:"POST",headers:{authorization:"Bearer "+env.OPENAI_API_KEY,"content-type":"application/json"},
-        body:JSON.stringify({model:env.OPENAI_CHAT_MODEL||"gpt-6.3-astra",input:messages,max_output_tokens:maxTokens})
+        body:JSON.stringify({model:env.OPENAI_CHAT_MODEL||"gpt-6.3-astra",input:messages.map(m=>({...m,content:Array.isArray(m.content)?m.content.map(p=>p.type==="text"?{type:"input_text",text:p.text}:p.type==="image_url"?{type:"input_image",image_url:p.image_url.url,detail:p.image_url.detail||"high"}:p):m.content})),max_output_tokens:maxTokens})
       });
       const j=await r.json().catch(()=>({}));
       if(!r.ok) throw new Error("OpenAI request failed ("+r.status+"): "+(j.error?.message||"provider error"));
