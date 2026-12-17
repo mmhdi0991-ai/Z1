@@ -62,23 +62,40 @@ async function groqChat(env, messages, maxTokens=1200) {
   if(!r.ok) throw new Error("Groq request failed ("+r.status+"): "+(j.error?.message||"provider error"));
   return j.choices?.[0]?.message?.content||"";
 }
+function responseText(j) {
+  if(typeof j.output_text==="string" && j.output_text.trim()) return j.output_text.trim();
+  const out=[];
+  for(const item of j.output||[]) for(const part of item.content||[]) if((part.type==="output_text"||part.type==="text")&&part.text) out.push(part.text);
+  return out.join("\n").trim();
+}
 async function aiChat(env, messages, maxTokens=1200) {
   let openaiError="";
   if(env.OPENAI_API_KEY) {
     try {
-      const r=await fetch("https://api.openai.com/v1/chat/completions",{
+      const r=await fetch("https://api.openai.com/v1/responses",{
         method:"POST",headers:{authorization:"Bearer "+env.OPENAI_API_KEY,"content-type":"application/json"},
-        body:JSON.stringify({model:env.OPENAI_CHAT_MODEL||"gpt-4.1-mini",messages,max_tokens:maxTokens,temperature:0.7})
+        body:JSON.stringify({model:env.OPENAI_CHAT_MODEL||"gpt-6.3-astra",input:messages,max_output_tokens:maxTokens})
       });
       const j=await r.json().catch(()=>({}));
       if(!r.ok) throw new Error("OpenAI request failed ("+r.status+"): "+(j.error?.message||"provider error"));
-      const answer=j.choices?.[0]?.message?.content;
-      if(answer) return {reply:answer,provider:"openai"};
+      const answer=responseText(j);
+      if(answer) return {reply:answer,provider:"openai",model:env.OPENAI_CHAT_MODEL||"gpt-6.3-astra"};
       throw new Error("OpenAI returned an empty answer");
     } catch(e) { openaiError=e.message||"OpenAI error"; }
   } else openaiError="OPENAI_API_KEY is not configured";
   try { const reply=await groqChat(env,messages,maxTokens); return {reply,provider:"groq",fallback:true}; }
   catch(e) { throw new Error(openaiError+"; fallback failed: "+(e.message||"Groq error")); }
+}
+async function makeOpenAIImage(prompt,env) {
+  if(!env.OPENAI_API_KEY) throw new Error("OPENAI_API_KEY is not configured");
+  const r=await fetch("https://api.openai.com/v1/responses",{
+    method:"POST",headers:{authorization:"Bearer "+env.OPENAI_API_KEY,"content-type":"application/json"},
+    body:JSON.stringify({model:env.OPENAI_CHAT_MODEL||"gpt-6.3-astra",input:String(prompt).slice(0,4000),tools:[{type:"image_generation",model:env.OPENAI_IMAGE_MODEL||"gpt-image-2.6-sunburst",action:"generate"}]})
+  });
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error("OpenAI image request failed ("+r.status+"): "+(j.error?.message||"provider error"));
+  for(const item of j.output||[]) if(item.type==="image_generation_call"&&item.result) return item.result;
+  throw new Error("OpenAI did not return an image");
 }
 async function transcribeAudio(body, env) {
   if(!env.GROQ_API_KEY) return json({error:"GROQ_API_KEY is not configured"},503);
@@ -127,8 +144,13 @@ async function chat(body, env, user) {
   const imageRequest=/^\s*\/image\b/i.test(message)||(/\b(create|generate|draw|make)\b/i.test(message)&&/\b(image|picture|poster|wallpaper|logo)\b/i.test(message))||/(عکس|تصویر|پوستر|لوگو).*(بساز|تولید|درست کن|بکش)/i.test(message);
   if(imageRequest) {
     const prompt=message.replace(/^\s*\/image\b\s*/i,"").trim();
-    try { return json({reply:"Your image is ready.",image:await makeFlux(prompt,env),imageMime:"image/png"}); }
-    catch(e) { return json({reply:"Image generation failed: "+(e.message||"unknown error")},502); }
+    try {
+      const image=await makeOpenAIImage(prompt,env);
+      return json({reply:"Your image is ready.",image,imageMime:"image/png",provider:"openai",imageModel:env.OPENAI_IMAGE_MODEL||"gpt-image-2.6-sunburst"});
+    } catch(openaiError) {
+      try { return json({reply:"OpenAI image generation was unavailable; Cloudflare FLUX fallback was used.",image:await makeFlux(prompt,env),imageMime:"image/png",provider:"cloudflare-flux",fallback:true}); }
+      catch(fluxError) { return json({reply:"Image generation failed. OpenAI: "+(openaiError.message||"error")+"; FLUX fallback: "+(fluxError.message||"error")},502); }
+    }
   }
   if(/^\s*\/speak\b/i.test(message)) {
     if(!env.OPENAI_API_KEY) return json({reply:"Speech generation is not configured."},503);
