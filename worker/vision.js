@@ -55,8 +55,8 @@ function validateImages(images, editing) {
 }
 
 async function callOpenAI(body, env, images, editing) {
-  const model = editing ? env.IMAGE_EDIT_MODEL : env.VISION_MODEL;
-  if (!model) return json({ reply: editing ? "Photo editing is not configured." : "Image analysis is not configured." }, 503);
+  const model = env.OPENAI_CHAT_MODEL || "gpt-6.3-astra";
+  
 
   const content = [{
     type: "input_text",
@@ -74,7 +74,7 @@ async function callOpenAI(body, env, images, editing) {
     input: [{ role: "user", content }],
     max_output_tokens: editing ? 1200 : 1600
   };
-  if (editing) request.tools = [{ type: "image_generation" }];
+  if (editing) request.tools = [{ type: "image_generation", model: env.OPENAI_IMAGE_MODEL || "gpt-image-2.6-sunburst", action: "edit" }];
 
   let response;
   try {
