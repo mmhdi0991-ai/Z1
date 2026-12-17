@@ -5,7 +5,7 @@ This is a replacement backend for the current ZYRXAI frontend API base URL:
 
 ## Routes
 - \`POST /api/auth/register\` and \`POST /api/auth/login\`
-- \`POST /api/chat\` (Bearer token; OpenAI primary, Groq fallback)
+- \`POST /api/chat\` (Bearer token; OpenAI GPT-6.3 Astra primary via Responses API, Groq fallback for text chat)
 - \`POST /api/transcribe\` (Groq Whisper)
 - \`POST /api/settings\`
 - \`POST /api/savephoto\` (returns 501 until a delivery/storage integration is configured)
@@ -35,4 +35,4 @@ This is a clean replacement backend, not a migration of the old hidden Worker. E
 
 The frontend API paths and login response shape were checked against the current \`index.html\`. The current \`savephoto\` behavior depends on an external delivery service and is intentionally reported as not configured rather than falsely claiming success. Some optional tools in the frontend (for example live web search, virtual try-on, and realtime voice) need separate integrations and are not implemented in this first backend version.
 
-Do not delete or overwrite the live Worker until the D1 database, secrets, AI binding, and deployment have been configured and the health, registration, login, chat, image, and transcription routes have been tested.
+Do not delete or overwrite the live Worker until the D1 database, secrets, AI binding, and deployment have been configured and the health, registration, login, text chat, image generation/editing, image analysis, and transcription routes have been tested.
