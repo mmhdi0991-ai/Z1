@@ -124,15 +124,15 @@ async function chat(body, env, user) {
     if(!t.ok || !j.text) return json({reply:j.error||"Voice transcription failed"},502);
     body.message=(message?message+"\n\n":"")+"Voice message transcription: "+j.text;
   }
-  const imageRequest=/^\\s*\\/image\\b/i.test(message)||(/\\b(create|generate|draw|make)\\b/i.test(message)&&/\\b(image|picture|poster|wallpaper|logo)\\b/i.test(message))||/(عکس|تصویر|پوستر|لوگو).*(بساز|تولید|درست کن|بکش)/i.test(message);
+  const imageRequest=/^\s*\/image\b/i.test(message)||(/\b(create|generate|draw|make)\b/i.test(message)&&/\b(image|picture|poster|wallpaper|logo)\b/i.test(message))||/(عکس|تصویر|پوستر|لوگو).*(بساز|تولید|درست کن|بکش)/i.test(message);
   if(imageRequest) {
-    const prompt=message.replace(/^\\s*\\/image\\b\\s*/i,"").trim();
+    const prompt=message.replace(/^\s*\/image\b\s*/i,"").trim();
     try { return json({reply:"Your image is ready.",image:await makeFlux(prompt,env),imageMime:"image/png"}); }
     catch(e) { return json({reply:"Image generation failed: "+(e.message||"unknown error")},502); }
   }
-  if(/^\\s*\\/speak\\b/i.test(message)) {
+  if(/^\s*\/speak\b/i.test(message)) {
     if(!env.OPENAI_API_KEY) return json({reply:"Speech generation is not configured."},503);
-    const text=message.replace(/^\\s*\\/speak\\s*/i,"").slice(0,4000);
+    const text=message.replace(/^\s*\/speak\s*/i,"").slice(0,4000);
     const r=await fetch("https://api.openai.com/v1/audio/speech",{method:"POST",headers:{authorization:"Bearer "+env.OPENAI_API_KEY,"content-type":"application/json"},body:JSON.stringify({model:env.OPENAI_TTS_MODEL||"gpt-4o-mini-tts",voice:"alloy",input:text,response_format:"mp3"})});
     if(!r.ok) return json({reply:"Speech generation failed."},502);
     return json({reply:"Audio ready.",audio:bytesToB64(await r.arrayBuffer())});
@@ -155,14 +155,14 @@ async function chat(body, env, user) {
 }
 async function route(req, env) {
   const url=new URL(req.url);
-  let path=url.pathname.replace(/\\/$/,"");
+  let path=url.pathname.replace(/\/$/,"");
   if(path==="/api") path="/";
   else if(path.startsWith("/api/")) path=path.slice(4);
   if(req.method==="OPTIONS") return new Response(null,{status:204,headers:CORS});
   if(req.method==="GET" && (path==="/"||path==="/health")) return json({ok:true,name:"ZYRXAI",status:"online"});
   if(path==="/auth/register" && req.method==="POST") {
     const b=await bodyJson(req), email=String(b.email||"").trim().toLowerCase(), password=String(b.password||"");
-    if(!/^\\S+@\\S+\\.\\S+$/.test(email)) return json({error:"Enter a valid email address."},400);
+    if(!/^\S+@\S+\.\S+$/.test(email)) return json({error:"Enter a valid email address."},400);
     if(password.length<8 || password.length>128) return json({error:"Password must be 8–128 characters."},400);
     const id=crypto.randomUUID(), salt=randomSalt(), hash=await passwordHash(password,salt), name=email.split("@")[0].slice(0,40);
     try { await env.DB.prepare("INSERT INTO users (id,email,name,password_hash,password_salt,created_at) VALUES (?,?,?,?,?,?)").bind(id,email,name,hash,b64url(salt),Date.now()).run(); }
