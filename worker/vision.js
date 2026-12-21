@@ -55,7 +55,7 @@ function validateImages(images, editing) {
 }
 
 async function callOpenAI(body, env, images, editing) {
-  const model = env.OPENAI_CHAT_MODEL || "gpt-6.3-astra";
+  const model = env.VISION_MODEL || env.OPENAI_CHAT_MODEL || "gpt-6.3-astra";
   
 
   const content = [{
