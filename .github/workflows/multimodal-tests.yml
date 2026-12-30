@@ -1,0 +1,23 @@
+name: Multimodal Worker Tests
+
+on:
+  push:
+    branches: [main, "feat/multimodal-media-v1"]
+    paths:
+      - "worker/**"
+      - ".github/workflows/multimodal-tests.yml"
+  pull_request:
+    paths:
+      - "worker/**"
+      - ".github/workflows/multimodal-tests.yml"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run worker tests
+        run: node --test worker/media.test.mjs worker/vision.test.mjs
