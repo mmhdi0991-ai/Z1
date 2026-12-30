@@ -860,7 +860,15 @@ const EXT = [
  {id:"wx",n:"Weather",d:"Current weather in any city.",c:"#22d3ee",p:"What is the current weather in ",k:["weather","هوا","clima","hava","погода"],i:'<path d="M7 18a4 4 0 010-8 5 5 0 019.6 1A3.5 3.5 0 0116.5 18z"/>'},
  {id:"code",n:"Code helper",d:"Write, explain and fix code.",c:"#2dd4bf",p:"Help me with this code:\n",k:["code","bug","function","کد","código","kod","код","error"],i:'<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13 5l-2 14"/>'},
  {id:"tryon",n:"Virtual try-on",d:"Paid · See yourself in a garment from a photo.",c:"#f59e0b",p:"tryon",i:'<path d="M12 7a2 2 0 112 2c-1 .5-2 1-2 2v1M3 18l9-6 9 6z"/>'},
- {id:"mood",n:"Mood check-in",d:"A gentle note every night at 9 PM.",c:"#f87171",i:'<circle cx="12" cy="12" r="9"/><path d="M8 14c1 2 3 3 4 3s3-1 4-3M9 9.5h.01M15 9.5h.01"/>'}
+ {id:"mood",n:"Mood check-in",d:"A gentle note every night at 9 PM.",c:"#f87171",i:'<circle cx="12" cy="12" r="9"/><path d="M8 14c1 2 3 3 4 3s3-1 4-3M9 9.5h.01M15 9.5h.01"/>'},
+ {id:"astra_video",n:"Video understanding & lip movement",d:"Read visible speech cues, identify speakers and inspect actions with timestamps. Worker connection required.",c:"#60a5fa",ready:false,p:"Analyze the attached video. Inspect visible lip movements and speech timing where clear, distinguish speakers only when evidence supports it, describe actions and key events with timestamps. State uncertainty and do not guess words from unclear footage.",i:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3zM3 9h2M3 15h2"/>'},
+ {id:"astra_audio",n:"Audio understanding",d:"Understand speech, background sounds and mechanical noise. Worker connection required.",c:"#34d399",ready:false,p:"Analyze the attached audio directly, not only a transcript. Separate speech from background sounds, describe notable changes and timing, and state uncertainty. If it is a vehicle recording, list possible causes as possibilities only; do not present a diagnosis as certain.",i:'<path d="M3 10v4M7 6v12M11 3v18M15 7v10M19 10v4M23 8v8"/>'},
+ {id:"astra_visual",n:"Visual intelligence",d:"Understand images, diagrams, screenshots and visual details. Worker connection required.",c:"#f472b6",ready:false,p:"Analyze the attached visual carefully. Describe the relevant objects, layout, text and relationships. Separate observations from inferences and mention any details that are unclear.",i:'<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/>'},
+ {id:"astra_research",n:"Deep web research",d:"Research a topic, compare sources and provide citations. Worker connection required.",c:"#38bdf8",ready:false,p:"Research this topic thoroughly using current web sources. Compare reliable sources, distinguish facts from claims, include dates and direct citations, and summarize disagreements: " ,i:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="M16 16l5 5M8 10h5M10.5 7.5v5"/>'},
+ {id:"astra_data",n:"Data analysis & code execution",d:"Analyze files, calculate results and validate code. Worker connection required.",c:"#2dd4bf",ready:false,p:"Analyze the attached data or code. Explain your method, perform calculations where possible, check assumptions, and report results with limitations. Do not invent execution results.",i:'<path d="M4 19V5M4 19h16M8 15l3-4 3 2 5-7"/>'},
+ {id:"astra_agent",n:"Multi-step agent",d:"Work toward a goal, plan steps and verify results. Worker connection required.",c:"#a78bfa",ready:false,p:"Act as a careful task agent. Break this goal into steps, identify required inputs and permissions, perform only supported actions, verify each result, and clearly report anything not completed: " ,i:'<circle cx="12" cy="12" r="9"/><path d="M8 12l2.5 2.5L16 9M12 3v2M21 12h-2"/>'},
+ {id:"astra_computer",n:"Computer interaction",d:"Understand screen context and assist with app workflows. Worker connection required.",c:"#fbbf24",ready:false,p:"Help me complete this computer workflow safely. First explain the intended steps and ask before any consequential action. Never claim to click or change anything unless the connected tool confirms it: " ,i:'<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4M8 9h8M8 12h5"/>'},
+ {id:"astra_persistent",n:"Long-running reasoning",d:"Continue complex tasks across tool calls and verify the outcome. Worker connection required.",c:"#c084fc",ready:false,p:"Work through this complex goal methodically. Maintain a clear plan, check intermediate results, revise the approach when checks fail, and report what is verified versus pending: " ,i:'<path d="M4 7h16M4 12h10M4 17h16"/><circle cx="18" cy="12" r="2"/>'}
 ];
 const LANGS = [["auto","Auto"],["en","English"],["fa","فارسی"],["ar","العربية"],["es","Español"],["tr","Türkçe"],["ru","Русский"]];
 const ACC = ["#E9D8A6","#D9A9B3","#C9B27C","#8FA79E","#B0485A","#EEF4F1","#8A9BB0","#CDB896"];
@@ -1023,14 +1031,16 @@ VIEWS.ext = function(){
     {title:"Create & media",desc:"Visual creation and voice",ids:["img","tryon","voice"]},
     {title:"Writing & productivity",desc:"Write, learn and organize",ids:["tr","sum","rw","mail","grammar","ex","plan","brain","interview","code"]},
     {title:"Explore & utilities",desc:"Discover, search and plan",ids:["wiki","song","qr","ta","rem","wx","recipe","trip"]},
+    {title:"Astra intelligence",desc:"Advanced perception, research and agent workflows · Worker connection required",ids:["astra_video","astra_audio","astra_visual","astra_research","astra_data","astra_agent","astra_computer","astra_persistent"]},
     {title:"Personal",desc:"Daily wellbeing",ids:["mood"]}
   ];
   const enabled = EXT.filter(function(e){return !!S.ext[e.id];}).length;
   const total = EXT.length;
   const card = function(e){
     const on = !!S.ext[e.id];
-    const body = '<span class="x-ic" style="color:'+e.c+'">'+I(e.i)+'</span><b>'+e.n+'</b><small>'+e.d+'</small>';
-    const main = e.p ? '<button class="x-tool-main" data-a="tool" data-v="'+e.id+'"'+(on?'':' disabled')+'>'+body+'</button>' : '<div class="x-tool-main">'+body+'</div>';
+    const status = e.ready===false ? '<small class="x-tool-status">Worker connection required</small>' : '';
+    const body = '<span class="x-ic" style="color:'+e.c+'">'+I(e.i)+'</span><b>'+e.n+'</b><small>'+e.d+'</small>'+status;
+    const main = e.p ? '<button class="x-tool-main" data-a="tool" data-v="'+e.id+'"'+(on&&e.ready!==false?'':' disabled')+'>'+body+'</button>' : '<div class="x-tool-main">'+body+'</div>';
     return '<div class="x-tool'+(on?'':' off')+'">'+main+'<button class="sw" role="switch" aria-checked="'+on+'" aria-label="Enable '+e.n+'" data-a="ext" data-v="'+e.id+'"></button></div>';
   };
   const voice = '<button class="x-tool x-tool-voice" data-a="tool" data-v="voice"><span class="x-ic">'+I('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/>')+'</span><b>Voice assistant</b><small>Talk naturally with your assistant</small><span class="x-tool-arrow">↗</span></button>';
