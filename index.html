@@ -544,6 +544,81 @@ body{font-family:var(--fu),Vazirmatn,system-ui,sans-serif!important;letter-spaci
 .body.nast{font-family:Vazirmatn,var(--fu),system-ui,sans-serif;font-size:1em;line-height:1.9;letter-spacing:0}
 .body.nast pre,.body.nast code{font-family:ui-monospace,Menlo,monospace;line-height:1.5;direction:ltr}
 .tr::before{content:"ENGLISH TRANSLATION";display:block;font-size:9px;font-weight:700;letter-spacing:.1em;color:var(--ac);margin-bottom:5px;opacity:.9}
+
+/* ZyrxAI image-generation card — focused premium chat treatment */
+.gw{
+  width:min(340px,100%)!important;
+  aspect-ratio:4/3!important;
+  height:auto!important;
+  margin:12px 0 4px!important;
+  border-radius:20px!important;
+  overflow:hidden!important;
+  touch-action:auto!important;
+  transform:none!important;
+  will-change:auto!important;
+  background:#100b18!important;
+  border:1px solid rgba(220,190,255,.22)!important;
+  box-shadow:0 14px 36px rgba(0,0,0,.24),0 0 24px rgba(139,92,246,.10)!important;
+}
+.gw .gen{
+  width:100%!important;height:100%!important;object-fit:cover!important;
+  border-radius:0!important;transform:none!important;
+}
+.gw:active .gen{transform:none!important}
+.gw::after{
+  content:"";position:absolute;inset:0;z-index:4;pointer-events:none;
+  background:linear-gradient(112deg,transparent 28%,rgba(255,255,255,.13) 48%,transparent 66%);
+  transform:translateX(-120%);animation:zyrxCardSweep 3.2s ease-in-out infinite;
+}
+.gcov{
+  position:absolute!important;inset:0!important;z-index:2;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  gap:12px!important;overflow:hidden!important;border-radius:inherit!important;
+  background:radial-gradient(ellipse at 50% 42%,rgba(124,92,190,.25),transparent 58%),linear-gradient(145deg,#171020,#0c0912 72%)!important;
+  color:#e9ddff!important;
+}
+.gcov .gglass{
+  position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(255,255,255,.075),transparent 45%,rgba(168,126,255,.08))!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)!important;
+}
+.gcov .gglass::before{
+  inset:-45%!important;filter:blur(34px)!important;opacity:.34!important;
+  background:radial-gradient(circle at 35% 45%,#9b76ff,transparent 38%),radial-gradient(circle at 68% 58%,#5b8cff,transparent 38%)!important;
+  animation:zyrxGlowDrift 8s ease-in-out infinite alternate!important;
+}
+.gcov svg{opacity:.42!important}
+.gcov polygon,.gcov .pit,.gcov .tapc,.gcov .tapp,.gcov .flash{display:none!important}
+.gcov .gcap{
+  position:relative!important;left:auto!important;right:auto!important;bottom:auto!important;
+  z-index:3!important;margin-top:94px!important;padding:0 18px!important;
+  color:#f1eaff!important;text-shadow:none!important;
+  font-family:var(--fu),Vazirmatn,system-ui,sans-serif!important;
+  font-size:12px!important;font-weight:500!important;letter-spacing:.025em!important;
+  text-transform:none!important;opacity:.9!important;
+}
+.gcov::before{
+  content:"";position:absolute;z-index:2;top:24%;left:calc(50% - 19px);
+  width:38px;height:38px;border-radius:13px;
+  border:1px solid rgba(226,211,255,.36);
+  background:linear-gradient(145deg,rgba(255,255,255,.17),rgba(145,112,220,.08));
+  box-shadow:0 0 28px rgba(151,117,255,.24),inset 0 1px rgba(255,255,255,.24);
+  animation:zyrxIconFloat 2.8s ease-in-out infinite;
+}
+.gcov.gout{animation:zyrxReveal .55s cubic-bezier(.2,.75,.25,1) both!important}
+.gcov.gout .gglass,.gcov.gout .gcap{animation:none!important}
+.gcov.gout .gglass{opacity:0!important;transition:opacity .42s ease!important}
+.gcov.gout::before{opacity:0;transition:opacity .2s ease}
+@keyframes zyrxCardSweep{0%,18%{transform:translateX(-120%)}65%,100%{transform:translateX(120%)}}
+@keyframes zyrxGlowDrift{from{transform:translate(-3%,-2%) scale(.94)}to{transform:translate(4%,3%) scale(1.08)}}
+@keyframes zyrxIconFloat{0%,100%{transform:translateY(0) rotate(-4deg);opacity:.72}50%{transform:translateY(-5px) rotate(4deg);opacity:1}}
+@keyframes zyrxReveal{from{opacity:1;transform:scale(1)}to{opacity:0;transform:scale(1.015)}}
+@media(prefers-reduced-motion:reduce){
+ .gw::after,.gcov .gglass::before,.gcov::before{animation:none!important}
+ .gcov.gout{animation:none!important;opacity:0!important}
+}
+
 </style>
 <style id="vmcss">
 #vm{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(16px + env(safe-area-inset-top,0px)) 22px calc(24px + env(safe-area-inset-bottom,0px));background:radial-gradient(120% 70% at 50% 38%,color-mix(in srgb,var(--ac) 30%,var(--bg)),var(--bg) 72%);color:var(--tx);font-family:var(--fu),Vazirmatn,system-ui,sans-serif;touch-action:manipulation}
