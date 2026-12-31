@@ -874,6 +874,18 @@ let chats = []; try { chats = JSON.parse(localStorage.getItem("chats")||"[]"); }
 let tab = "home", cur = null, busy = false, pend = [], rec = null;
 const saveS = () => { try{ localStorage.setItem("nb",JSON.stringify(S)); }catch(e){} };
 const saveC = () => { try{ localStorage.setItem("chats",JSON.stringify(chats.slice(0,40),(k,v)=>k==="audio"||(k==="img"&&!/^https?:/.test(v))?undefined:v)); }catch(e){} };
+function makeChatTitle(c){
+  if(!c||c.title&&String(c.title).trim()&&!/^untitled(?: conversation)?$/i.test(String(c.title).trim())) return c&&c.title||"";
+  const first=(Array.isArray(c.msgs)?c.msgs:[]).find(m=>m&&m.role==="user"&&String(m.text||"").trim());
+  let t=first?String(first.text).replace(/https?:\/\/\S+/g,"").replace(/\s+/g," ").trim():"";
+  if(!t&&first&&first.att&&first.att.length) t="Shared "+(first.att[0].type==="image"?"a photo":"an attachment");
+  if(!t) return "";
+  t=t.split(/(?<=[.!?؟])\s/)[0].replace(/^[/#@]+/,"").trim();
+  if(t.length>46) t=t.slice(0,45).replace(/\s+\S*$/,"")+"…";
+  return t||"New chat";
+}
+chats.forEach(c=>{ if(c&&(!c.title||/^untitled(?: conversation)?$/i.test(String(c.title).trim()))){ const t=makeChatTitle(c); if(t)c.title=t; } });
+if(chats.some(c=>c&&c.title)) saveC();
 const on = () => EXT.filter(e=>S.ext[e.id]).map(e=>e.id);
 function post(p,b){ if(API_URL) fetch(API_URL+p,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+LT()},body:JSON.stringify(b)}).catch(()=>{}); }
 function sync(){ post("/settings",{mode:S.mode,ext:on(),nightly:!!S.ext.mood}); }
@@ -1444,7 +1456,7 @@ async function send(){
   if(!chats.includes(chat)) chats.unshift(chat);
   
   const hist=chat.msgs.slice(-10).map(m=>({role:m.role,text:(m.q?'[Replying to: '+m.q+'] ':"")+(m.text||"")})), td=key(new Date());
-  chat.msgs.push({role:"user",text,q,att:atts.map(({type,name,thumb})=>({type,name,thumb}))}); chat.ts=Date.now();
+  chat.msgs.push({role:"user",text,q,att:atts.map(({type,name,thumb})=>({type,name,thumb}))}); if(!chat.title||/^untitled(?: conversation)?$/i.test(String(chat.title).trim())) chat.title=makeChatTitle(chat); chat.ts=Date.now(); saveC();
   if(!S.days.includes(td)){ S.days=S.days.concat(td).slice(-60); saveS(); }
   t.value=""; pend=[]; drawPend(); fit(); draw(); const isImg=wantsImg(text,atts);
   if(isImg){ pendMsg={role:"assistant",text:"",pend:true}; chat.msgs.push(pendMsg); draw(); loader(true,true); } else { ph={role:"assistant",text:"",wait:true}; chat.msgs.push(ph); draw(); const _b=document.querySelector("#list .a:last-child .body"); const _t=document.querySelector("#typing .thk"); if(_b&&_t) _b.appendChild(_t.cloneNode(true)); loader(true,false); }
